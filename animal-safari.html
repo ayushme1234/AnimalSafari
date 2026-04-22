@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦁 Animal ABC Safari — Magical Learning Adventure</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Baloo+2:wght@400;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Baloo 2',cursive;color:#fff;background:#1a0033;position:relative}
+
+/* ==================== BG LAYERS ==================== */
+.bg-layer{position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,#ff9a8b,#ff6a88 50%,#ff99ac);background-size:300% 300%;animation:bgShift 20s ease infinite;transition:background 1.5s ease}
+@keyframes bgShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.bg-radial{position:fixed;inset:0;z-index:1;background:radial-gradient(circle at 15% 20%,rgba(255,255,255,0.25),transparent 40%),radial-gradient(circle at 85% 80%,rgba(0,0,0,0.2),transparent 50%),radial-gradient(circle at 50% 50%,rgba(255,200,100,0.12),transparent 60%);pointer-events:none}
+.bg-grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0.05;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='0.9' numOctaves='3'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");mix-blend-mode:overlay}
+.deco-shape{position:fixed;z-index:1;pointer-events:none;filter:blur(50px);opacity:0.5;border-radius:50%;animation:decoFloat 20s ease-in-out infinite}
+.deco-shape.s1{width:400px;height:400px;background:rgba(255,255,255,0.2);top:-100px;left:-100px}
+.deco-shape.s2{width:300px;height:300px;background:rgba(255,200,100,0.25);bottom:-80px;right:-80px;animation-delay:-7s}
+.deco-shape.s3{width:250px;height:250px;background:rgba(100,200,255,0.2);top:50%;right:15%;animation-delay:-14s}
+@keyframes decoFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,-30px) scale(1.1)}66%{transform:translate(-30px,40px) scale(0.95)}}
+#three-canvas{position:fixed;inset:0;z-index:2}
+#particle-canvas{position:fixed;inset:0;z-index:3;pointer-events:none}
+
+/* ==================== ONBOARDING ==================== */
+#onboarding{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFB6D9,#FFD4A3,#B6E3FF,#D4B6FF);background-size:300% 300%;animation:bgShift 15s ease infinite;transition:opacity 1s ease,transform 1s ease;padding:20px}
+#onboarding.hidden{opacity:0;pointer-events:none;transform:scale(1.1)}
+.onb-mascot{position:relative;width:180px;height:180px;margin-bottom:10px;animation:mascotBob 2.5s ease-in-out infinite}
+@keyframes mascotBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-20px) rotate(3deg)}}
+.onb-title{font-family:'Lilita One',cursive;font-size:clamp(2rem,5.5vw,4.5rem);text-align:center;background:linear-gradient(135deg,#FF3D7F,#FF006E,#8338EC,#3A86FF);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:4px 4px 0 rgba(255,255,255,0.4);letter-spacing:2px;line-height:1.1;margin-bottom:10px}
+.onb-sub{font-size:clamp(1rem,2.2vw,1.4rem);color:#6a0572;font-weight:700;text-align:center;margin-bottom:30px;text-shadow:2px 2px 0 rgba(255,255,255,0.5)}
+.onb-letters{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:600px;margin-bottom:35px}
+.onb-letter{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:'Lilita One',cursive;font-size:1.4rem;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,0.15),inset 0 -4px 0 rgba(0,0,0,0.15);animation:letterFloat 3s ease-in-out infinite}
+.onb-letter:nth-child(2n){animation-delay:-1s}
+.onb-letter:nth-child(3n){animation-delay:-2s}
+@keyframes letterFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-15px) rotate(5deg)}}
+.onb-btn{padding:20px 55px;font-family:'Lilita One',cursive;font-size:1.6rem;background:linear-gradient(135deg,#FF006E,#8338EC);color:#fff;border:none;border-radius:50px;cursor:pointer;letter-spacing:2px;box-shadow:0 10px 40px rgba(255,0,110,0.5),inset 0 -6px 0 rgba(0,0,0,0.2);transition:transform 0.2s;animation:btnPulse 2s ease-in-out infinite}
+.onb-btn:hover{transform:scale(1.06) translateY(-3px)}
+@keyframes btnPulse{0%,100%{box-shadow:0 10px 40px rgba(255,0,110,0.5),inset 0 -6px 0 rgba(0,0,0,0.2)}50%{box-shadow:0 10px 60px rgba(255,0,110,0.8),inset 0 -6px 0 rgba(0,0,0,0.2)}}
+
+/* ==================== TOP HUD ==================== */
+#hud-top{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:flex-start;padding:16px 20px;pointer-events:none}
+.hud-group{display:flex;gap:10px;pointer-events:auto}
+.hud-chip{background:rgba(255,255,255,0.15);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);border:1.5px solid rgba(255,255,255,0.35);border-radius:16px;padding:10px 18px;color:#fff;font-family:'Baloo 2',cursive;font-weight:700;font-size:0.95rem;cursor:pointer;transition:all 0.25s;box-shadow:0 8px 24px rgba(0,0,0,0.2),inset 0 1px 0 rgba(255,255,255,0.3);user-select:none}
+.hud-chip:hover{background:rgba(255,255,255,0.25);transform:translateY(-2px)}
+#progress-wrap{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none}
+.progress-chip{background:rgba(255,255,255,0.15);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);border:1.5px solid rgba(255,255,255,0.35);border-radius:20px;padding:10px 24px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.2);pointer-events:auto}
+.progress-text{font-family:'Lilita One',cursive;font-size:1rem;letter-spacing:1px;text-shadow:1px 1px 0 rgba(0,0,0,0.15)}
+.progress-bar{margin-top:6px;width:160px;height:8px;background:rgba(0,0,0,0.2);border-radius:10px;overflow:hidden;position:relative}
+.progress-fill{height:100%;background:linear-gradient(90deg,#FFD700,#FF6B35,#FF006E);border-radius:10px;transition:width 0.7s cubic-bezier(0.34,1.56,0.64,1);width:0%;box-shadow:0 0 12px rgba(255,215,0,0.6)}
+.progress-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.5),transparent);animation:shimmer 2s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+
+/* ==================== BIG LETTER ==================== */
+#big-letter{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);z-index:5;font-family:'Lilita One',cursive;font-size:clamp(180px,28vw,400px);color:rgba(255,255,255,0.08);pointer-events:none;user-select:none;letter-spacing:-10px;line-height:1;-webkit-text-stroke:2px rgba(255,255,255,0.1)}
+#big-letter.pop{animation:letterPop 1.2s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes letterPop{0%{transform:translate(-50%,-50%) scale(0.3) rotate(-30deg);opacity:0}40%{transform:translate(-50%,-50%) scale(1.3) rotate(15deg);opacity:0.4}70%{transform:translate(-50%,-50%) scale(0.95) rotate(-5deg);opacity:0.2}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:0.08}}
+#hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10;font-family:'Lilita One',cursive;font-size:clamp(1.2rem,2.5vw,1.8rem);color:rgba(255,255,255,0.85);text-align:center;pointer-events:none;text-shadow:0 4px 20px rgba(0,0,0,0.4);transition:opacity 0.5s;line-height:1.4}
+#hint .big{display:block;font-size:clamp(2rem,4vw,3rem);margin-bottom:8px;animation:hintBounce 1.5s ease-in-out infinite}
+@keyframes hintBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#hint.hidden{opacity:0}
+
+/* ==================== INFO CARD ==================== */
+#animal-card{position:fixed;left:30px;top:50%;transform:translateY(-50%) translateX(-120%);z-index:20;max-width:340px;background:rgba(255,255,255,0.12);backdrop-filter:blur(25px) saturate(180%);-webkit-backdrop-filter:blur(25px) saturate(180%);border:1.5px solid rgba(255,255,255,0.3);border-radius:28px;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,0.25),inset 0 1px 0 rgba(255,255,255,0.4);opacity:0;pointer-events:none;transition:all 0.7s cubic-bezier(0.34,1.56,0.64,1)}
+#animal-card.visible{opacity:1;pointer-events:auto;transform:translateY(-50%) translateX(0)}
+.card-emoji-big{font-size:3.5rem;line-height:1;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.3));margin-bottom:8px;animation:emojiWiggle 2s ease-in-out infinite}
+@keyframes emojiWiggle{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.05)}}
+.card-letter{display:inline-block;font-family:'Lilita One',cursive;font-size:0.85rem;background:rgba(255,255,255,0.3);padding:3px 12px;border-radius:20px;margin-bottom:6px;letter-spacing:2px}
+#animal-name{font-family:'Lilita One',cursive;font-size:clamp(1.8rem,3.5vw,2.5rem);color:#fff;letter-spacing:2px;text-shadow:0 4px 12px rgba(0,0,0,0.3);margin-bottom:12px;line-height:1}
+#animal-fact{font-size:1rem;font-weight:700;line-height:1.5;color:rgba(255,255,255,0.95);margin-bottom:16px;text-shadow:0 2px 4px rgba(0,0,0,0.15)}
+.fact-prefix{color:#FFD700;font-family:'Lilita One',cursive;font-size:0.85rem;letter-spacing:1px;display:block;margin-bottom:4px;text-shadow:0 2px 8px rgba(255,215,0,0.5)}
+.card-badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);border-radius:14px;padding:5px 12px;font-size:0.85rem;font-weight:700}
+.card-action{margin-top:14px;display:flex;gap:8px}
+.mini-btn{flex:1;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);border-radius:14px;padding:8px 10px;color:#fff;font-family:'Baloo 2',cursive;font-weight:700;font-size:0.85rem;cursor:pointer;transition:all 0.2s}
+.mini-btn:hover{background:rgba(255,255,255,0.35);transform:translateY(-2px)}
+
+/* ==================== SIDE CONTROLS ==================== */
+#side-controls{position:fixed;right:30px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:10px}
+.side-btn{width:52px;height:52px;background:rgba(255,255,255,0.15);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1.5px solid rgba(255,255,255,0.3);border-radius:16px;color:#fff;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.25s;box-shadow:0 8px 20px rgba(0,0,0,0.2)}
+.side-btn:hover{background:rgba(255,255,255,0.3);transform:translateX(-4px) scale(1.08)}
+
+/* ==================== BOTTOM NAV ==================== */
+#bottom-nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:25;display:flex;flex-direction:column;align-items:center;gap:12px}
+.nav-arrows{display:flex;gap:12px}
+.arrow-btn{background:rgba(255,255,255,0.18);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1.5px solid rgba(255,255,255,0.35);border-radius:50px;padding:10px 22px;color:#fff;font-family:'Lilita One',cursive;font-size:1rem;letter-spacing:1px;cursor:pointer;transition:all 0.2s;box-shadow:0 6px 20px rgba(0,0,0,0.2)}
+.arrow-btn:hover{background:rgba(255,255,255,0.3);transform:scale(1.05)}
+#alpha-strip{display:flex;gap:3px;background:rgba(0,0,0,0.35);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1.5px solid rgba(255,255,255,0.2);border-radius:50px;padding:6px 8px;box-shadow:0 10px 30px rgba(0,0,0,0.35);max-width:95vw;overflow-x:auto;scrollbar-width:none}
+#alpha-strip::-webkit-scrollbar{display:none}
+.alpha-btn{min-width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.55);font-family:'Lilita One',cursive;font-size:0.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;transition:all 0.2s;flex-shrink:0}
+.alpha-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.15);color:#fff}
+.alpha-btn.active{background:linear-gradient(135deg,#FFD700,#FF6B35);color:#fff;transform:scale(1.25);box-shadow:0 0 16px rgba(255,215,0,0.7)}
+.alpha-btn.unlocked::after{content:'';position:absolute;bottom:2px;right:2px;width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
+
+/* ==================== STICKER BOOK ==================== */
+#sticker-modal{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+#sticker-modal.open{display:flex;animation:modalFadeIn 0.4s ease}
+@keyframes modalFadeIn{from{opacity:0}to{opacity:1}}
+.sticker-content{background:linear-gradient(135deg,#fff9f0,#ffffff);border-radius:28px;padding:30px;max-width:720px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,0.5);animation:modalPop 0.5s cubic-bezier(0.34,1.56,0.64,1);color:#333}
+@keyframes modalPop{from{transform:scale(0.7);opacity:0}to{transform:scale(1);opacity:1}}
+.sticker-title{font-family:'Lilita One',cursive;font-size:clamp(1.5rem,3.5vw,2.5rem);text-align:center;letter-spacing:2px;margin-bottom:4px;background:linear-gradient(135deg,#FF006E,#8338EC);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sticker-sub{text-align:center;color:#666;font-weight:700;margin-bottom:24px}
+.sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:12px}
+.sticker-slot{aspect-ratio:1;border-radius:18px;background:#f9f9f9;border:3px dashed #ddd;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all 0.3s;position:relative;overflow:hidden}
+.sticker-slot.got{border:3px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#FF006E,#8338EC,#3A86FF) border-box;box-shadow:0 6px 20px rgba(131,56,236,0.25);animation:stickerPop 0.5s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes stickerPop{0%{transform:scale(0) rotate(-180deg)}100%{transform:scale(1) rotate(0)}}
+.st-emoji{font-size:2rem;margin-bottom:4px}
+.st-label{font-family:'Lilita One',cursive;font-size:0.7rem;color:#666}
+.sticker-slot:not(.got) .st-emoji{filter:grayscale(1) brightness(1.3);opacity:0.3}
+.sticker-slot:not(.got) .st-label{color:#bbb}
+.sticker-slot .st-letter{position:absolute;top:4px;right:6px;font-family:'Lilita One',cursive;font-size:0.7rem;color:#bbb}
+.sticker-slot.got .st-letter{color:#FF006E}
+.close-btn{display:block;margin:24px auto 0;padding:14px 40px;background:linear-gradient(135deg,#FF006E,#8338EC);color:#fff;border:none;border-radius:50px;font-family:'Lilita One',cursive;font-size:1.1rem;letter-spacing:1px;cursor:pointer;box-shadow:0 8px 24px rgba(255,0,110,0.4)}
+
+/* ==================== EFFECTS ==================== */
+.confetti{position:fixed;z-index:99;pointer-events:none;animation:confettiFall linear forwards}
+@keyframes confettiFall{0%{transform:translate3d(0,0,0) rotate(0);opacity:1}100%{transform:translate3d(var(--dx,0),100vh,0) rotate(720deg);opacity:0}}
+.sparkle{position:fixed;pointer-events:none;animation:sparkleFly 1s ease-out forwards;z-index:15}
+@keyframes sparkleFly{0%{opacity:1;transform:translate(0,0) scale(0)}20%{opacity:1;transform:translate(calc(var(--tx)*0.2),calc(var(--ty)*0.2)) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0)}}
+@keyframes screenShake{0%,100%{transform:translate(0)}15%{transform:translate(-10px,5px)}30%{transform:translate(10px,-5px)}45%{transform:translate(-8px,6px)}60%{transform:translate(8px,-3px)}75%{transform:translate(-4px,3px)}90%{transform:translate(3px,-2px)}}
+.shake #three-canvas{animation:screenShake 0.6s ease}
+
+/* ==================== CELEBRATION ==================== */
+#celebration{position:fixed;inset:0;z-index:300;background:linear-gradient(135deg,#FFB6D9,#FFD4A3,#B6E3FF,#D4B6FF);background-size:400% 400%;animation:bgShift 4s ease infinite;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+#celebration.show{display:flex}
+.celeb-trophy{font-size:clamp(4rem,10vw,7rem);animation:trophyBounce 1.2s ease-in-out infinite;filter:drop-shadow(0 10px 30px rgba(255,215,0,0.6));margin-bottom:20px}
+@keyframes trophyBounce{0%,100%{transform:rotate(-10deg) scale(1)}50%{transform:rotate(10deg) scale(1.15)}}
+.celeb-title{font-family:'Lilita One',cursive;font-size:clamp(2rem,6vw,4.5rem);background:linear-gradient(135deg,#FF006E,#FFD700,#8338EC);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:3px 3px 0 rgba(255,255,255,0.5);letter-spacing:2px;line-height:1.1;margin-bottom:14px}
+.celeb-sub{font-size:clamp(1rem,2.5vw,1.6rem);color:#6a0572;font-weight:700;margin-bottom:30px}
+.celeb-close{padding:16px 50px;background:linear-gradient(135deg,#FF006E,#8338EC);color:#fff;border:none;border-radius:50px;font-family:'Lilita One',cursive;font-size:1.3rem;letter-spacing:1.5px;cursor:pointer;box-shadow:0 10px 30px rgba(255,0,110,0.5)}
+
+body.night .bg-layer{filter:brightness(0.55) saturate(1.3) hue-rotate(-20deg)}
+body.night #three-canvas{filter:brightness(0.85)}
+
+@media (max-width:768px){
+  #animal-card{left:10px;right:10px;max-width:none;top:auto;bottom:130px;transform:translateY(100%);padding:16px 18px}
+  #animal-card.visible{transform:translateY(0)}
+  #side-controls{right:10px}
+  .side-btn{width:44px;height:44px;font-size:1.1rem}
+  #bottom-nav{bottom:10px}
+  #big-letter{font-size:200px;top:38%}
+  .alpha-btn{min-width:28px;height:28px;font-size:0.75rem}
+  .hud-chip{padding:8px 14px;font-size:0.85rem}
+  #progress-wrap{top:70px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="bg-radial"></div>
+<div class="deco-shape s1"></div>
+<div class="deco-shape s2"></div>
+<div class="deco-shape s3"></div>
+<div class="bg-grain"></div>
+
+<div id="onboarding">
+  <div class="onb-mascot">
+    <svg viewBox="0 0 200 200" width="180" height="180">
+      <circle cx="100" cy="100" r="75" fill="#D97706"/>
+      <g fill="#92400E">
+        <circle cx="45" cy="80" r="18"/><circle cx="50" cy="50" r="16"/>
+        <circle cx="80" cy="30" r="17"/><circle cx="120" cy="30" r="17"/>
+        <circle cx="150" cy="50" r="16"/><circle cx="155" cy="80" r="18"/>
+        <circle cx="155" cy="120" r="18"/><circle cx="150" cy="150" r="16"/>
+        <circle cx="120" cy="170" r="17"/><circle cx="80" cy="170" r="17"/>
+        <circle cx="50" cy="150" r="16"/><circle cx="45" cy="120" r="18"/>
+      </g>
+      <circle cx="100" cy="105" r="52" fill="#FCD34D"/>
+      <circle cx="65" cy="70" r="14" fill="#D97706"/>
+      <circle cx="135" cy="70" r="14" fill="#D97706"/>
+      <circle cx="65" cy="72" r="8" fill="#FB7185"/>
+      <circle cx="135" cy="72" r="8" fill="#FB7185"/>
+      <circle cx="82" cy="98" r="8" fill="#fff"/>
+      <circle cx="118" cy="98" r="8" fill="#fff"/>
+      <circle cx="84" cy="100" r="5" fill="#1F2937"/>
+      <circle cx="120" cy="100" r="5" fill="#1F2937"/>
+      <path d="M 92 120 Q 100 115 108 120 Q 100 128 92 120 Z" fill="#1F2937"/>
+      <path d="M 100 125 Q 100 135 88 138" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M 100 125 Q 100 135 112 138" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="70" cy="118" r="8" fill="#FB7185" opacity="0.5"/>
+      <circle cx="130" cy="118" r="8" fill="#FB7185" opacity="0.5"/>
+    </svg>
+  </div>
+  <h1 class="onb-title">Animal ABC Safari</h1>
+  <p class="onb-sub">🌟 Press any letter A–Z to meet a magical animal! 🌟</p>
+  <div class="onb-letters" id="onb-letters"></div>
+  <button class="onb-btn" onclick="startAdventure()">Let's Explore! 🚀</button>
+</div>
+
+<canvas id="three-canvas"></canvas>
+<canvas id="particle-canvas"></canvas>
+
+<div id="big-letter"></div>
+
+<div id="hint">
+  <span class="big">⌨️</span>
+  Press any letter key A to Z<br>
+  to meet a new animal friend!
+</div>
+
+<div id="hud-top">
+  <div class="hud-group">
+    <button class="hud-chip" id="mute-btn" onclick="toggleMute()">🔊 Sound</button>
+    <button class="hud-chip" id="night-btn" onclick="toggleNight()">🌙 Night</button>
+  </div>
+  <div class="hud-group">
+    <button class="hud-chip" onclick="toggleStickers()">📖 Sticker Book</button>
+  </div>
+</div>
+
+<div id="progress-wrap">
+  <div class="progress-chip">
+    <div class="progress-text" id="progress-text">Met 0 of 26 friends</div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+</div>
+
+<div id="animal-card">
+  <div class="card-emoji-big" id="card-emoji">🦁</div>
+  <div class="card-letter" id="card-letter">LETTER —</div>
+  <h2 id="animal-name">LION</h2>
+  <div id="animal-fact"><span class="fact-prefix">✨ DID YOU KNOW?</span>Fun fact here</div>
+  <div class="card-badges">
+    <span class="badge" id="habitat-badge">🌾 Savanna</span>
+    <span class="badge" id="diet-badge">🍖 Carnivore</span>
+  </div>
+  <div class="card-action">
+    <button class="mini-btn" onclick="repeatSound()">🔊 Hear Sound</button>
+    <button class="mini-btn" onclick="repeatName()">🗣️ Say Name</button>
+  </div>
+</div>
+
+<div id="side-controls">
+  <button class="side-btn" onclick="resetCamera()" title="Reset View">🎯</button>
+  <button class="side-btn" onclick="randomAnimal()" title="Random">🎲</button>
+</div>
+
+<div id="bottom-nav">
+  <div class="nav-arrows">
+    <button class="arrow-btn" onclick="navigate(-1)">◀ Prev</button>
+    <button class="arrow-btn" onclick="navigate(1)">Next ▶</button>
+  </div>
+  <div id="alpha-strip"></div>
+</div>
+
+<div id="sticker-modal">
+  <div class="sticker-content">
+    <h2 class="sticker-title">🌟 My Animal Collection</h2>
+    <div class="sticker-sub">Meet all 26 animals to complete your book!</div>
+    <div class="sticker-grid" id="sticker-grid"></div>
+    <button class="close-btn" onclick="toggleStickers()">Close Book 📖</button>
+  </div>
+</div>
+
+<div id="celebration">
+  <div class="celeb-trophy">🏆</div>
+  <h1 class="celeb-title">You're an Animal Expert!</h1>
+  <p class="celeb-sub">🎉 Amazing! You met all 26 animal friends! 🎉</p>
+  <button class="celeb-close" onclick="closeCelebration()">Keep Exploring! 🦁</button>
+</div>
+
+<script>
+// ================================================================
+// ANIMAL DATA
+// ================================================================
+const ANIMALS = {
+  A:{name:'Alligator',fact:'Alligators can have up to 3,000 teeth in their lifetime!',habitat:'🌿 Swamp',diet:'🍖 Carnivore',emoji:'🐊',bg:['#1a4d2e','#4a7c59','#0f2818'],habType:'swamp',sound:'alligator',color:0x4a6a3a},
+  B:{name:'Bear',fact:'Bears can smell food from 20 miles away!',habitat:'🌲 Forest',diet:'🥗 Omnivore',emoji:'🐻',bg:['#5d4037','#8d6e63','#3e2723'],habType:'forest',sound:'bear',shake:true,color:0x6b4423},
+  C:{name:'Cat',fact:'Cats sleep for 12 to 16 hours every day!',habitat:'🏠 Home',diet:'🍖 Carnivore',emoji:'🐱',bg:['#ff9a8b','#ff6a88','#c06ca8'],habType:'cozy',sound:'cat',color:0xf0a058},
+  D:{name:'Dog',fact:'Dogs have a sense of smell 10,000 times better than humans!',habitat:'🏡 Backyard',diet:'🥗 Omnivore',emoji:'🐶',bg:['#ffd89b','#f2a65a','#d97706'],habType:'grass',sound:'dog',color:0xd4a574},
+  E:{name:'Elephant',fact:'Elephants are the only animals that cannot jump!',habitat:'🌾 Savanna',diet:'🌿 Herbivore',emoji:'🐘',bg:['#f4a460','#daa520','#8b6914'],habType:'savanna',sound:'elephant',shake:true,color:0x9e9e9e},
+  F:{name:'Fox',fact:'Foxes have whiskers on their legs to help them find their way!',habitat:'🌲 Forest',diet:'🥗 Omnivore',emoji:'🦊',bg:['#ff6b35','#d04020','#7a2010'],habType:'autumn',sound:'fox',color:0xd96848},
+  G:{name:'Giraffe',fact:'A giraffe\'s tongue is 20 inches long and dark purple!',habitat:'🌾 Savanna',diet:'🌿 Herbivore',emoji:'🦒',bg:['#e8c547','#d4a017','#8b7500'],habType:'savanna',sound:'giraffe',color:0xf5d27a},
+  H:{name:'Horse',fact:'Horses can sleep standing up AND lying down!',habitat:'🌾 Meadow',diet:'🌿 Herbivore',emoji:'🐴',bg:['#95d5b2','#52b788','#2d6a4f'],habType:'meadow',sound:'horse',color:0xa0522d},
+  I:{name:'Iguana',fact:'Iguanas can hold their breath for up to 30 minutes underwater!',habitat:'🌴 Tropical',diet:'🌿 Herbivore',emoji:'🦎',bg:['#06a77d','#2a9d8f','#0a3d3a'],habType:'tropical',sound:'iguana',color:0x4caf50},
+  J:{name:'Jaguar',fact:'Jaguars are the only big cats that love to swim!',habitat:'🌿 Rainforest',diet:'🍖 Carnivore',emoji:'🐆',bg:['#264653','#2a9d8f','#1b3a3f'],habType:'jungle',sound:'jaguar',color:0xe8a040},
+  K:{name:'Kangaroo',fact:'Baby kangaroos are called joeys — born the size of a jellybean!',habitat:'🌾 Outback',diet:'🌿 Herbivore',emoji:'🦘',bg:['#e76f51','#d4825a','#8b4513'],habType:'outback',sound:'kangaroo',color:0xc48a5a},
+  L:{name:'Lion',fact:'A lion\'s roar can be heard 5 miles away!',habitat:'🌾 Savanna',diet:'🍖 Carnivore',emoji:'🦁',bg:['#f4a020','#e76f51','#8b4500'],habType:'savanna',sound:'lion',shake:true,color:0xeab464},
+  M:{name:'Monkey',fact:'Monkeys can learn sign language to talk with humans!',habitat:'🌿 Jungle',diet:'🥗 Omnivore',emoji:'🐒',bg:['#52b788','#2d6a4f','#1b4332'],habType:'jungle',sound:'monkey',color:0x8b5a2b},
+  N:{name:'Narwhal',fact:'A narwhal\'s horn is actually a tooth that grows 10 feet long!',habitat:'🧊 Arctic',diet:'🍖 Carnivore',emoji:'🦄',bg:['#a8dadc','#457b9d','#1d3557'],habType:'arctic',sound:'narwhal',color:0x4a90c2},
+  O:{name:'Owl',fact:'Owls can turn their heads almost all the way around!',habitat:'🌙 Forest',diet:'🍖 Carnivore',emoji:'🦉',bg:['#2b2d42','#4a4e69','#1a1a2e'],habType:'night',sound:'owl',color:0x8b6f47},
+  P:{name:'Panda',fact:'Pandas eat bamboo for 16 hours every day!',habitat:'🎋 Bamboo Forest',diet:'🌿 Herbivore',emoji:'🐼',bg:['#74c69d','#52b788','#2d6a4f'],habType:'bamboo',sound:'panda',color:0xf5f5f5},
+  Q:{name:'Quail',fact:'Baby quails can run just hours after hatching!',habitat:'🌾 Grassland',diet:'🌿 Herbivore',emoji:'🐦',bg:['#c9a96e','#9c7a3c','#654321'],habType:'grass',sound:'quail',color:0x8b5a2b},
+  R:{name:'Rabbit',fact:'Rabbits can jump up to 3 feet high in one bound!',habitat:'🌿 Meadow',diet:'🌿 Herbivore',emoji:'🐰',bg:['#95d5b2','#74c69d','#52b788'],habType:'meadow',sound:'rabbit',color:0xfafafa},
+  S:{name:'Snake',fact:'Snakes smell things using their tongue!',habitat:'🏜️ Desert',diet:'🍖 Carnivore',emoji:'🐍',bg:['#e9c46a','#f4a261','#9c7240'],habType:'desert',sound:'snake',color:0x4caf50},
+  T:{name:'Tiger',fact:'Every tiger has unique stripes — like fingerprints!',habitat:'🌿 Jungle',diet:'🍖 Carnivore',emoji:'🐯',bg:['#f77f00','#d62828','#661310'],habType:'jungle',sound:'tiger',shake:true,color:0xe67e22},
+  U:{name:'Unicorn',fact:'Unicorns are magical — their horns shimmer with rainbows!',habitat:'✨ Enchanted',diet:'🌸 Magic',emoji:'🦄',bg:['#ffafcc','#cdb4db','#a2d2ff'],habType:'magic',sound:'unicorn',color:0xffffff},
+  V:{name:'Vulture',fact:'Vultures can soar for hours without flapping their wings!',habitat:'🏜️ Desert',diet:'🍖 Scavenger',emoji:'🦅',bg:['#8d6e63','#5d4037','#3e2723'],habType:'desert',sound:'vulture',color:0x3e2723},
+  W:{name:'Wolf',fact:'Wolves howl to talk with their pack up to 10 miles away!',habitat:'❄️ Tundra',diet:'🍖 Carnivore',emoji:'🐺',bg:['#5a6378','#2c3e50','#1a1a2e'],habType:'tundra',sound:'wolf',color:0x5a6378},
+  X:{name:'X-Ray Fish',fact:'You can see right through X-Ray fish — even their bones!',habitat:'🌊 Amazon River',diet:'🍖 Carnivore',emoji:'🐟',bg:['#00b4d8','#0077b6','#03045e'],habType:'ocean',sound:'xray',color:0xaaddff},
+  Y:{name:'Yak',fact:'Yaks live higher up mountains than any other animal!',habitat:'🏔️ Mountains',diet:'🌿 Herbivore',emoji:'🐃',bg:['#adb5bd','#495057','#212529'],habType:'mountain',sound:'yak',color:0x4e342e},
+  Z:{name:'Zebra',fact:'No two zebras have the same stripe pattern!',habitat:'🌾 Savanna',diet:'🌿 Herbivore',emoji:'🦓',bg:['#e9c46a','#f4a261','#2a2a2a'],habType:'savanna',sound:'zebra',color:0xffffff}
+};
+
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+let currentKey=null,currentIndex=-1;
+let unlockedSet=new Set();
+let isMuted=false,isNight=false;
+let audioCtx=null;
+
+try{const saved=JSON.parse(localStorage.getItem('animalABC_v3')||'[]');saved.forEach(k=>unlockedSet.add(k));}catch(e){}
+
+// ================================================================
+// AUDIO
+// ================================================================
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+function filt(ctx,type,freq,q){const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;return f;}
+function playSound(type){if(isMuted)return;try{const ctx=getAudio();const t=ctx.currentTime;(SOUNDS[type]||SOUNDS.cat)(ctx,t);}catch(e){}}
+
+const SOUNDS={
+  lion:(ctx,t)=>{const dur=1.4;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(140,t+0.15);o.frequency.exponentialRampToValueAtTime(90,t+0.9);o.frequency.exponentialRampToValueAtTime(60,t+dur);const f=filt(ctx,'lowpass',800,3);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.6,t+0.1);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.start(t);o.stop(t+dur+0.1);const buf=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=ctx.createBufferSource();const g2=ctx.createGain();const bpf=filt(ctx,'bandpass',400,2);src.buffer=buf;src.connect(bpf);bpf.connect(g2);g2.connect(ctx.destination);g2.gain.setValueAtTime(0.25,t);g2.gain.exponentialRampToValueAtTime(0.001,t+dur);src.start(t);},
+  tiger:(ctx,t)=>{const dur=1.3;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(180,t+0.1);o.frequency.exponentialRampToValueAtTime(80,t+dur);const f=filt(ctx,'lowpass',1000,4);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.55,t+0.1);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.start(t);o.stop(t+dur+0.1);},
+  jaguar:(ctx,t)=>{for(let i=0;i<4;i++){const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(80+i*10,t+i*0.15);const f=filt(ctx,'lowpass',500,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.4,t+i*0.15);g.gain.exponentialRampToValueAtTime(0.001,t+i*0.15+0.12);o.start(t+i*0.15);o.stop(t+i*0.15+0.15);}},
+  cat:(ctx,t)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(600,t);o.frequency.linearRampToValueAtTime(800,t+0.15);o.frequency.linearRampToValueAtTime(500,t+0.55);const f=filt(ctx,'lowpass',1800,5);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.3,t+0.08);g.gain.exponentialRampToValueAtTime(0.001,t+0.7);o.start(t);o.stop(t+0.8);},
+  dog:(ctx,t)=>{for(let i=0;i<2;i++){const s=t+i*0.28;const o=ctx.createOscillator();const g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(220,s);o.frequency.exponentialRampToValueAtTime(140,s+0.15);const f=filt(ctx,'lowpass',600,3);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.45,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.2);o.start(s);o.stop(s+0.2);}},
+  bear:(ctx,t)=>{const dur=1.2;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(60,t);o.frequency.linearRampToValueAtTime(85,t+0.3);o.frequency.linearRampToValueAtTime(55,t+dur);const f=filt(ctx,'lowpass',300,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.55,t+0.15);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.start(t);o.stop(t+dur+0.1);const lfo=ctx.createOscillator();const lg=ctx.createGain();lfo.frequency.value=12;lg.gain.value=8;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+dur);},
+  alligator:(ctx,t)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(80,t);o.frequency.linearRampToValueAtTime(110,t+0.4);o.frequency.exponentialRampToValueAtTime(60,t+0.9);const f=filt(ctx,'lowpass',400,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.5,t+0.1);g.gain.exponentialRampToValueAtTime(0.001,t+1);o.start(t);o.stop(t+1.1);},
+  elephant:(ctx,t)=>{const dur=1.4;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.linearRampToValueAtTime(350,t+0.2);o.frequency.linearRampToValueAtTime(280,t+0.8);o.frequency.exponentialRampToValueAtTime(150,t+dur);const f=filt(ctx,'bandpass',700,3);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.5,t+0.1);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.start(t);o.stop(t+dur+0.1);},
+  fox:(ctx,t)=>{for(let i=0;i<3;i++){const s=t+i*0.12;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(900+i*200,s);o.frequency.exponentialRampToValueAtTime(500,s+0.1);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.3,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.1);o.start(s);o.stop(s+0.12);}},
+  giraffe:(ctx,t)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.linearRampToValueAtTime(130,t+0.4);o.frequency.linearRampToValueAtTime(100,t+0.9);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25,t+0.1);g.gain.exponentialRampToValueAtTime(0.001,t+1);o.start(t);o.stop(t+1.1);},
+  horse:(ctx,t)=>{const dur=1.2;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(400,t);o.frequency.linearRampToValueAtTime(550,t+0.1);for(let i=0;i<6;i++)o.frequency.linearRampToValueAtTime(480+(i%2)*60,t+0.3+i*0.08);o.frequency.exponentialRampToValueAtTime(200,t+dur);const f=filt(ctx,'bandpass',800,3);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.4,t+0.08);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.start(t);o.stop(t+dur+0.1);},
+  iguana:(ctx,t)=>{const dur=1.0;const buf=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource();const g=ctx.createGain();const f=filt(ctx,'bandpass',6000,1);src.buffer=buf;src.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.3,t+0.05);g.gain.exponentialRampToValueAtTime(0.001,t+dur);src.start(t);},
+  snake:(ctx,t)=>{const dur=1.2;const buf=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource();const g=ctx.createGain();const f=filt(ctx,'bandpass',7000,2);src.buffer=buf;src.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35,t+0.05);g.gain.exponentialRampToValueAtTime(0.001,t+dur);src.start(t);},
+  owl:(ctx,t)=>{for(let i=0;i<2;i++){const s=t+i*0.5;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(300,s);o.frequency.linearRampToValueAtTime(260,s+0.15);o.frequency.linearRampToValueAtTime(240,s+0.35);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(0.35,s+0.05);g.gain.exponentialRampToValueAtTime(0.001,s+0.4);o.start(s);o.stop(s+0.45);}},
+  monkey:(ctx,t)=>{for(let i=0;i<8;i++){const s=t+i*0.07;const o=ctx.createOscillator();const g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(800+(i%3)*200,s);o.frequency.exponentialRampToValueAtTime(400,s+0.05);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.15,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.06);o.start(s);o.stop(s+0.08);}},
+  narwhal:(ctx,t)=>{for(let i=0;i<6;i++){const s=t+i*0.08;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(1500-i*100,s);o.frequency.exponentialRampToValueAtTime(600,s+0.04);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.3,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.05);o.start(s);o.stop(s+0.06);}},
+  xray:(ctx,t)=>{for(let i=0;i<5;i++){const s=t+i*0.12;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(400+i*100,s);o.frequency.linearRampToValueAtTime(800+i*100,s+0.15);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(0.2,s+0.05);g.gain.exponentialRampToValueAtTime(0.001,s+0.18);o.start(s);o.stop(s+0.2);}},
+  rabbit:(ctx,t)=>{for(let i=0;i<3;i++){const s=t+i*0.15;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(1200,s);o.frequency.linearRampToValueAtTime(1600,s+0.08);o.frequency.linearRampToValueAtTime(1100,s+0.15);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(0.2,s+0.03);g.gain.exponentialRampToValueAtTime(0.001,s+0.17);o.start(s);o.stop(s+0.18);}},
+  kangaroo:(ctx,t)=>{for(let i=0;i<3;i++){const s=t+i*0.25;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(80,s);o.frequency.exponentialRampToValueAtTime(40,s+0.15);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.6,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.2);o.start(s);o.stop(s+0.22);}},
+  panda:(ctx,t)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(350,t);for(let i=0;i<10;i++)o.frequency.linearRampToValueAtTime(380+(i%2)*50,t+i*0.06);o.frequency.exponentialRampToValueAtTime(250,t+0.8);const f=filt(ctx,'lowpass',900,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35,t+0.05);g.gain.exponentialRampToValueAtTime(0.001,t+0.9);o.start(t);o.stop(t+1);},
+  quail:(ctx,t)=>{for(let i=0;i<4;i++){const s=t+i*0.1;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(2000,s);o.frequency.linearRampToValueAtTime(3000,s+0.05);o.frequency.exponentialRampToValueAtTime(1500,s+0.1);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.15,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.1);o.start(s);o.stop(s+0.12);}},
+  vulture:(ctx,t)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(800,t);o.frequency.linearRampToValueAtTime(1800,t+0.15);o.frequency.exponentialRampToValueAtTime(600,t+0.6);const f=filt(ctx,'bandpass',1500,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.3,t+0.05);g.gain.exponentialRampToValueAtTime(0.001,t+0.7);o.start(t);o.stop(t+0.75);},
+  wolf:(ctx,t)=>{const dur=1.8;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(200,t);o.frequency.linearRampToValueAtTime(450,t+0.4);o.frequency.linearRampToValueAtTime(420,t+1.0);o.frequency.linearRampToValueAtTime(300,t+1.4);o.frequency.exponentialRampToValueAtTime(150,t+dur);const o2=ctx.createOscillator();o2.type='sine';o2.frequency.setValueAtTime(204,t);o2.frequency.linearRampToValueAtTime(458,t+0.4);o2.frequency.exponentialRampToValueAtTime(152,t+dur);o.connect(g);o2.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35,t+0.2);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.start(t);o.stop(t+dur+0.1);o2.start(t);o2.stop(t+dur+0.1);},
+  yak:(ctx,t)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(90,t+0.3);o.frequency.exponentialRampToValueAtTime(55,t+0.7);const f=filt(ctx,'lowpass',250,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.5,t+0.1);g.gain.exponentialRampToValueAtTime(0.001,t+0.8);o.start(t);o.stop(t+0.85);},
+  zebra:(ctx,t)=>{for(let i=0;i<3;i++){const s=t+i*0.18;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(300,s);o.frequency.linearRampToValueAtTime(220,s+0.1);const f=filt(ctx,'bandpass',500,2);o.connect(f);f.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.4,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.15);o.start(s);o.stop(s+0.17);}},
+  unicorn:(ctx,t)=>{const notes=[523.25,659.25,783.99,1046.5,1318.5];notes.forEach((f,i)=>{const s=t+i*0.08;const o=ctx.createOscillator();const g=ctx.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.22,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.4);o.start(s);o.stop(s+0.5);});}
+};
+
+// ================================================================
+// SPEECH FIRST, THEN ANIMAL SOUND
+// ================================================================
+function speakAndSound(name,soundType){
+  if(isMuted)return;
+  if(!window.speechSynthesis){playSound(soundType);return;}
+  window.speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(name);
+  utt.rate=0.85;utt.pitch=1.25;utt.volume=1;
+  const voices=window.speechSynthesis.getVoices();
+  const pref=voices.find(v=>v.lang.startsWith('en')&&(v.name.toLowerCase().includes('female')||v.name.toLowerCase().includes('samantha')||v.name.toLowerCase().includes('karen')))||voices.find(v=>v.lang.startsWith('en'));
+  if(pref)utt.voice=pref;
+  let played=false;
+  const playAfter=()=>{if(played)return;played=true;setTimeout(()=>playSound(soundType),250);};
+  utt.onend=playAfter;
+  utt.onerror=playAfter;
+  window.speechSynthesis.speak(utt);
+  setTimeout(playAfter,name.length*180+900);
+}
+
+// ================================================================
+// THREE.JS
+// ================================================================
+let scene,camera,renderer,animalGroup,clock;
+let rotY=0,rotX=0.1,zoomDist=7;
+let targetRotY=0,targetRotX=0.1,targetZoom=7;
+let isDragging=false,prevMouse={x:0,y:0};
+let animalAnimFn=null;
+let entranceT=0,isEntranceAnim=false;
+
+function initThree(){
+  scene=new THREE.Scene();
+  clock=new THREE.Clock();
+  const canvas=document.getElementById('three-canvas');
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  camera=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,100);
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.5));
+  scene.add(new THREE.HemisphereLight(0xffeecc,0x446688,0.55));
+  const dl=new THREE.DirectionalLight(0xffffff,1.0);
+  dl.position.set(6,12,8);
+  dl.castShadow=true;
+  dl.shadow.mapSize.set(2048,2048);
+  dl.shadow.camera.near=0.5;dl.shadow.camera.far=50;
+  dl.shadow.camera.left=-10;dl.shadow.camera.right=10;
+  dl.shadow.camera.top=10;dl.shadow.camera.bottom=-10;
+  scene.add(dl);
+  const rl=new THREE.DirectionalLight(0xffccaa,0.4);
+  rl.position.set(-5,3,-5);
+  scene.add(rl);
+
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(5,48),new THREE.MeshStandardMaterial({color:0x333,transparent:true,opacity:0.25,roughness:0.8}));
+  ground.rotation.x=-Math.PI/2;ground.position.y=-1.5;ground.receiveShadow=true;
+  scene.add(ground);
+
+  const rg=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const r=new THREE.Mesh(new THREE.TorusGeometry(3.5+i*0.3,0.02,8,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.1-i*0.025}));
+    r.rotation.x=Math.PI/2;r.position.y=-1.45;
+    rg.add(r);
+  }
+  scene.add(rg);
+  scene.userData.rg=rg;
+
+  animalGroup=new THREE.Group();
+  scene.add(animalGroup);
+
+  window.addEventListener('resize',onResize);
+  setupControls(canvas);
+  renderLoop();
+}
+
+function onResize(){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);}
+
+function setupControls(canvas){
+  const down=(x,y)=>{isDragging=true;prevMouse={x,y};};
+  const move=(x,y)=>{if(!isDragging)return;const dx=x-prevMouse.x,dy=y-prevMouse.y;targetRotY+=dx*0.008;targetRotX+=dy*0.005;targetRotX=Math.max(-0.6,Math.min(0.8,targetRotX));prevMouse={x,y};};
+  const up=()=>{isDragging=false;};
+  canvas.addEventListener('mousedown',e=>down(e.clientX,e.clientY));
+  window.addEventListener('mousemove',e=>move(e.clientX,e.clientY));
+  window.addEventListener('mouseup',up);
+  canvas.addEventListener('touchstart',e=>{const t=e.touches[0];down(t.clientX,t.clientY);},{passive:true});
+  window.addEventListener('touchmove',e=>{if(e.touches[0])move(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  window.addEventListener('touchend',up);
+  canvas.addEventListener('wheel',e=>{targetZoom=Math.max(3.5,Math.min(12,targetZoom+e.deltaY*0.01));},{passive:true});
+}
+
+function resetCamera(){targetRotY=0;targetRotX=0.1;targetZoom=7;}
+
+function renderLoop(){
+  requestAnimationFrame(renderLoop);
+  const dt=clock.getDelta();
+  const t=clock.getElapsedTime();
+  rotY+=(targetRotY-rotY)*0.1;
+  rotX+=(targetRotX-rotX)*0.1;
+  zoomDist+=(targetZoom-zoomDist)*0.1;
+
+  if(animalGroup&&isEntranceAnim){
+    entranceT+=dt*1.8;
+    if(entranceT<1){
+      const s=easeOutBack(entranceT);
+      animalGroup.scale.setScalar(s);
+      animalGroup.rotation.y=(1-entranceT)*Math.PI*2;
+    } else {
+      isEntranceAnim=false;
+      animalGroup.scale.setScalar(1);
+      animalGroup.rotation.y=rotY;
+    }
+  }
+  if(animalGroup&&!isEntranceAnim){
+    animalGroup.rotation.y=rotY;
+    animalGroup.rotation.x=rotX*0.3;
+  }
+  if(scene&&scene.userData.rg){
+    scene.userData.rg.rotation.y=t*0.1;
+    scene.userData.rg.children.forEach((r,i)=>{
+      r.material.opacity=(0.1-i*0.025)+Math.sin(t*1.5+i)*0.03;
+    });
+  }
+  if(animalAnimFn)animalAnimFn(t,dt);
+
+  camera.position.set(Math.sin(rotY*0.3)*zoomDist,1.5+rotX*1.5,Math.cos(rotY*0.3)*zoomDist);
+  camera.lookAt(0,0.3,0);
+  renderer.render(scene,camera);
+}
+
+function easeOutBack(t){const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function mat(c,o={}){return new THREE.MeshStandardMaterial({color:c,roughness:o.roughness!==undefined?o.roughness:0.7,metalness:o.metalness||0,...o});}
+function addP(g,geo,m,p,r,s){const mesh=new THREE.Mesh(geo,m);if(p)mesh.position.set(p[0],p[1],p[2]);if(r)mesh.rotation.set(r[0],r[1],r[2]);if(s){if(typeof s==='number')mesh.scale.setScalar(s);else mesh.scale.set(s[0],s[1],s[2]);}mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);return mesh;}
+function clearAnimal(){while(animalGroup.children.length)animalGroup.remove(animalGroup.children[0]);animalAnimFn=null;}
+function rnd(s){const x=Math.sin(s*99991)*10000;return x-Math.floor(x);}
+
+// Common parts
+function S(r,d=12){return new THREE.SphereGeometry(r,d,d);}
+function B(x,y,z){return new THREE.BoxGeometry(x,y,z);}
+function C(rt,rb,h,s=10){return new THREE.CylinderGeometry(rt,rb,h,s);}
+function Co(r,h,s=6){return new THREE.ConeGeometry(r,h,s);}
+function T(r,t,s=8){return new THREE.TorusGeometry(r,t,s,16);}
+
+// Generic eye-pair helper
+function eyes(g,x,y,z,offX,size,col=0x000){
+  const eyeMat=mat(0xffffff);
+  const pupilMat=mat(col);
+  addP(g,S(size,12),eyeMat,[x,y,z+offX]);
+  addP(g,S(size,12),eyeMat,[x,y,-z-offX+2*z]);
+  // wait, simpler: the function signature above is awkward. Let's not use this.
+}
+
+// ================================================================
+// DETAILED ANIMAL BUILDERS — all 26
+// ================================================================
+const BUILDERS={};
+
+BUILDERS.A=()=>{
+  const g=animalGroup;const skin=mat(0x4a6a3a,{roughness:0.85});const dark=mat(0x2d4220);const belly=mat(0xcbb67a);const tooth=mat(0xfff8dc);const blk=mat(0x111);
+  addP(g,B(2.2,0.55,0.8),skin);
+  addP(g,B(2.1,0.15,0.78),belly,[0,-0.3,0]);
+  addP(g,B(0.9,0.4,0.75),skin,[1.4,0.05,0]);
+  addP(g,B(0.7,0.22,0.6),skin,[2.05,-0.05,0]);
+  addP(g,B(0.15,0.1,0.55),dark,[2.4,-0.1,0]);
+  for(let i=0;i<7;i++){addP(g,Co(0.03,0.09,4),tooth,[1.75+i*0.1,-0.12,0.26],[Math.PI,0,0]);addP(g,Co(0.03,0.09,4),tooth,[1.75+i*0.1,-0.12,-0.26],[Math.PI,0,0]);}
+  addP(g,S(0.12),skin,[1.35,0.3,0.28]);addP(g,S(0.12),skin,[1.35,0.3,-0.28]);
+  addP(g,S(0.09),mat(0xffd700),[1.38,0.34,0.3]);addP(g,S(0.09),mat(0xffd700),[1.38,0.34,-0.3]);
+  addP(g,S(0.05),blk,[1.45,0.34,0.31]);addP(g,S(0.05),blk,[1.45,0.34,-0.31]);
+  for(let i=-1;i<=0.5;i+=0.25)addP(g,Co(0.12,0.22,4),dark,[i,0.35,0]);
+  [[-0.5,-0.35,0.5],[0.5,-0.35,0.5],[-0.5,-0.35,-0.5],[0.5,-0.35,-0.5]].forEach(p=>{addP(g,B(0.25,0.35,0.3),skin,p);addP(g,B(0.3,0.1,0.35),dark,[p[0],p[1]-0.22,p[2]+0.05]);});
+  const tails=[];
+  for(let i=0;i<8;i++){const t=i/7;const s=addP(g,B(0.35,0.45*(1-t*0.8),0.55*(1-t*0.7)),skin,[-1.2-i*0.22,0,0]);addP(g,Co(0.1*(1-t*0.5),0.2,4),dark,[-1.2-i*0.22,0.25*(1-t*0.5),0]);tails.push(s);}
+  animalAnimFn=(t)=>{tails.forEach((s,i)=>s.rotation.z=Math.sin(t*2+i*0.3)*0.12);};
+};
+
+BUILDERS.B=()=>{
+  const g=animalGroup;const fur=mat(0x6b4423,{roughness:0.95});const lt=mat(0xa67c52);const nose=mat(0x1a1a1a);
+  addP(g,S(0.95,16),fur);
+  addP(g,S(0.7),lt,[0,-0.1,0.4],null,[1,1.2,0.5]);
+  const head=addP(g,S(0.65,16),fur,[0,1.3,0]);
+  addP(g,S(0.35),lt,[0,1.15,0.45],null,[1,0.9,0.6]);
+  addP(g,S(0.28),lt,[0,1.05,0.6],null,[1,0.8,0.9]);
+  addP(g,S(0.1),nose,[0,1.1,0.82]);
+  addP(g,S(0.22),fur,[-0.45,1.78,0.08]);addP(g,S(0.22),fur,[0.45,1.78,0.08]);
+  addP(g,S(0.14),mat(0x3d2817),[-0.45,1.78,0.18]);addP(g,S(0.14),mat(0x3d2817),[0.45,1.78,0.18]);
+  addP(g,S(0.09),nose,[-0.22,1.4,0.52]);addP(g,S(0.09),nose,[0.22,1.4,0.52]);
+  addP(g,S(0.03),mat(0xfff),[-0.19,1.43,0.6]);addP(g,S(0.03),mat(0xfff),[0.25,1.43,0.6]);
+  addP(g,C(0.22,0.2,0.8),fur,[-0.75,0.2,0.1],[0,0,0.3]);
+  addP(g,C(0.22,0.2,0.8),fur,[0.75,0.2,0.1],[0,0,-0.3]);
+  addP(g,S(0.22),fur,[-1.0,-0.25,0.15]);addP(g,S(0.22),fur,[1.0,-0.25,0.15]);
+  addP(g,C(0.28,0.25,0.7),fur,[-0.45,-0.8,0.1]);addP(g,C(0.28,0.25,0.7),fur,[0.45,-0.8,0.1]);
+  addP(g,S(0.3),fur,[-0.45,-1.15,0.2],null,[1,0.5,1.3]);addP(g,S(0.3),fur,[0.45,-1.15,0.2],null,[1,0.5,1.3]);
+  animalAnimFn=(t)=>{animalGroup.scale.setScalar(1+Math.sin(t*1.2)*0.02);head.rotation.y=Math.sin(t*0.6)*0.1;};
+};
+
+BUILDERS.C=()=>{
+  const g=animalGroup;const fur=mat(0xf0a058);const stripe=mat(0xc27020);const wht=mat(0xfff5e6);const pink=mat(0xffb5c5);const eye=mat(0x4caf50,{emissive:0x4caf50,emissiveIntensity:0.2});const blk=mat(0x000);
+  addP(g,S(0.65,16),fur,null,null,[1.1,0.9,1]);
+  addP(g,S(0.45),wht,[0,-0.15,0.35],null,[1,0.9,0.5]);
+  for(let i=0;i<4;i++){addP(g,B(0.08,0.5,0.08),stripe,[-0.3+i*0.2,0.35,0.3],[0,0,0.1]);addP(g,B(0.08,0.5,0.08),stripe,[-0.3+i*0.2,0.3,-0.3],[0,0,0.1]);}
+  const head=addP(g,S(0.48,16),fur,[0,1.0,0]);
+  addP(g,S(0.3),wht,[0,0.85,0.3],null,[1,0.8,0.6]);
+  addP(g,Co(0.22,0.4,4),fur,[-0.3,1.45,0]);addP(g,Co(0.22,0.4,4),fur,[0.3,1.45,0]);
+  addP(g,Co(0.12,0.25,4),pink,[-0.3,1.4,0.05]);addP(g,Co(0.12,0.25,4),pink,[0.3,1.4,0.05]);
+  addP(g,S(0.12,16),eye,[-0.18,1.05,0.4]);addP(g,S(0.12,16),eye,[0.18,1.05,0.4]);
+  addP(g,B(0.02,0.16,0.04),blk,[-0.18,1.05,0.51]);addP(g,B(0.02,0.16,0.04),blk,[0.18,1.05,0.51]);
+  addP(g,Co(0.06,0.08,3),pink,[0,0.9,0.48],[Math.PI/2,0,0]);
+  [[-0.35,-0.55,0.3],[0.35,-0.55,0.3],[-0.35,-0.55,-0.3],[0.35,-0.55,-0.3]].forEach(p=>{addP(g,C(0.12,0.1,0.45),fur,p);addP(g,S(0.13),wht,[p[0],p[1]-0.25,p[2]+0.05]);});
+  const tails=[];
+  for(let i=0;i<6;i++){const s=addP(g,S(0.12-i*0.01),i%2===0?stripe:fur,[-0.6-i*0.18,0+i*0.1,0]);tails.push(s);}
+  animalAnimFn=(t)=>{tails.forEach((s,i)=>{s.position.x=-0.6-i*0.18+Math.sin(t*1.5+i*0.3)*0.08;s.position.y=i*0.1+Math.cos(t*1.5+i*0.3)*0.08;});head.rotation.y=Math.sin(t*0.8)*0.15;};
+};
+
+BUILDERS.D=()=>{
+  const g=animalGroup;const fur=mat(0xd4a574);const dark=mat(0x8b6543);const wht=mat(0xfff8e8);const nose=mat(0x1a1a1a);
+  addP(g,B(1.3,0.8,0.75),fur);
+  addP(g,S(0.4),fur,[-0.6,0.05,0]);
+  addP(g,B(0.3,0.5,0.6),wht,[0.5,-0.1,0.4]);
+  addP(g,S(0.2),dark,[-0.2,0.35,0.32],null,[1.2,0.6,0.4]);
+  addP(g,S(0.18),dark,[0.3,0.38,-0.3],null,[1.2,0.6,0.4]);
+  const head=addP(g,S(0.5,14),fur,[0.7,0.7,0]);
+  addP(g,B(0.5,0.32,0.38),fur,[1.1,0.5,0]);
+  addP(g,B(0.3,0.15,0.35),wht,[1.2,0.4,0]);
+  addP(g,S(0.1),nose,[1.35,0.6,0]);
+  addP(g,B(0.15,0.05,0.15),mat(0xff6b8a),[1.3,0.35,0]);
+  const earL=addP(g,B(0.2,0.5,0.12),dark,[0.5,0.85,0.38],[0,0,0.4]);
+  const earR=addP(g,B(0.2,0.5,0.12),dark,[0.5,0.85,-0.38],[0,0,0.4]);
+  addP(g,S(0.09),mat(0xffffff),[0.85,0.8,0.28]);addP(g,S(0.09),mat(0xffffff),[0.85,0.8,-0.28]);
+  addP(g,S(0.07),nose,[0.9,0.8,0.32]);addP(g,S(0.07),nose,[0.9,0.8,-0.32]);
+  addP(g,T(0.3,0.05),mat(0xe53e3e),[0.4,0.45,0],[0,Math.PI/2,0]);
+  addP(g,S(0.08),mat(0xffd700,{metalness:0.8,roughness:0.2}),[0.4,0.2,0]);
+  [[-0.4,-0.65,0.3],[0.4,-0.65,0.3],[-0.4,-0.65,-0.3],[0.4,-0.65,-0.3]].forEach(p=>{addP(g,C(0.12,0.1,0.55),fur,p);addP(g,B(0.22,0.12,0.28),wht,[p[0],p[1]-0.3,p[2]+0.03]);});
+  const tail=addP(g,C(0.08,0.04,0.7),fur,[-0.85,0.3,0],[0,0,-0.6]);
+  addP(g,S(0.1),wht,[-1.1,0.55,0]);
+  animalAnimFn=(t)=>{tail.rotation.z=-0.6+Math.sin(t*6)*0.6;earL.rotation.z=0.4+Math.sin(t*3)*0.1;earR.rotation.z=0.4+Math.cos(t*3)*0.1;};
+};
+
+BUILDERS.E=()=>{
+  const g=animalGroup;const grey=mat(0x9e9e9e);const dk=mat(0x707070);const pink=mat(0xffb6c1);const ivory=mat(0xfff8dc);const nose=mat(0x1a1a1a);
+  addP(g,S(1.2,18),grey,null,null,[1.3,1,1.1]);
+  addP(g,S(0.8,14),grey,[0.3,0.9,0]);
+  addP(g,S(0.7,14),grey,[0.6,0.9,0]);
+  const trunkS=[];
+  for(let i=0;i<8;i++){const t=i/7;const s=addP(g,S(0.18-t*0.08),i%2===0?grey:dk,[1.1+i*0.15,0.65-i*0.08,0]);trunkS.push(s);}
+  addP(g,S(0.08),pink,[2.25,0.05,0]);
+  const earL=addP(g,S(0.65),grey,[0.1,1.0,0.75],null,[0.5,1.1,0.9]);
+  const earR=addP(g,S(0.65),grey,[0.1,1.0,-0.75],null,[0.5,1.1,0.9]);
+  addP(g,S(0.5),pink,[0.2,1.0,0.85],null,[0.4,1,0.85]);
+  addP(g,S(0.5),pink,[0.2,1.0,-0.85],null,[0.4,1,0.85]);
+  addP(g,C(0.05,0.02,0.6,8),ivory,[0.95,0.5,0.25],[0.3,0,0.2]);
+  addP(g,C(0.05,0.02,0.6,8),ivory,[0.95,0.5,-0.25],[0.3,0,-0.2]);
+  addP(g,S(0.1),nose,[0.8,1.05,0.5]);addP(g,S(0.1),nose,[0.8,1.05,-0.5]);
+  addP(g,S(0.03),mat(0xffffff),[0.85,1.08,0.55]);addP(g,S(0.03),mat(0xffffff),[0.85,1.08,-0.55]);
+  [[-0.6,-0.95,0.55],[0.6,-0.95,0.55],[-0.6,-0.95,-0.55],[0.6,-0.95,-0.55]].forEach(p=>{addP(g,C(0.3,0.28,0.9,14),grey,p);addP(g,C(0.32,0.3,0.12,14),dk,[p[0],p[1]-0.5,p[2]]);});
+  animalAnimFn=(t)=>{animalGroup.scale.setScalar(1+Math.sin(t*0.8)*0.02);trunkS.forEach((s,i)=>{s.position.y=0.65-i*0.08+Math.sin(t*1.5+i*0.4)*0.04*(i/7);});earL.rotation.y=Math.sin(t*1.2)*0.15;earR.rotation.y=-Math.sin(t*1.2)*0.15;};
+};
+
+BUILDERS.F=()=>{
+  const g=animalGroup;const or=mat(0xd96848);const dp=mat(0xa04020);const wht=mat(0xfff8e8);const blk=mat(0x111);
+  addP(g,S(0.55,14),or,null,null,[1.3,0.9,1]);
+  addP(g,S(0.35),wht,[0.3,-0.1,0.25],null,[1,1,0.7]);
+  const head=addP(g,S(0.4,14),or,[0.6,0.7,0]);
+  addP(g,Co(0.2,0.45),or,[0.95,0.55,0],[0,0,-Math.PI/2]);
+  addP(g,Co(0.12,0.25),wht,[1.0,0.45,0],[0,0,-Math.PI/2]);
+  addP(g,S(0.08),blk,[1.15,0.55,0]);
+  addP(g,Co(0.16,0.4,4),or,[0.3,1.15,0.22]);addP(g,Co(0.16,0.4,4),or,[0.3,1.15,-0.22]);
+  addP(g,Co(0.09,0.25,4),blk,[0.3,1.12,0.22]);addP(g,Co(0.09,0.25,4),blk,[0.3,1.12,-0.22]);
+  addP(g,S(0.08),mat(0xffa000),[0.78,0.78,0.22]);addP(g,S(0.08),mat(0xffa000),[0.78,0.78,-0.22]);
+  addP(g,B(0.02,0.08,0.03),blk,[0.8,0.78,0.27]);addP(g,B(0.02,0.08,0.03),blk,[0.8,0.78,-0.27]);
+  [[-0.3,-0.55,0.25],[0.35,-0.55,0.25],[-0.3,-0.55,-0.25],[0.35,-0.55,-0.25]].forEach(p=>{addP(g,C(0.08,0.06,0.55),or,[p[0],p[1]+0.1,p[2]]);addP(g,C(0.07,0.05,0.3),blk,[p[0],p[1]-0.2,p[2]]);});
+  const tailG=new THREE.Group();
+  for(let i=0;i<10;i++){const t=i/9;addP(tailG,S(0.28-t*0.1),i>7?wht:or,[-0.5-i*0.12,-0.15+Math.sin(t*Math.PI)*0.3,0]);}
+  g.add(tailG);
+  animalAnimFn=(t)=>{tailG.rotation.z=Math.sin(t*2)*0.15;tailG.rotation.y=Math.cos(t*1.5)*0.2;head.rotation.y=Math.sin(t*0.7)*0.1;};
+};
+
+BUILDERS.G=()=>{
+  const g=animalGroup;const tan=mat(0xf5d27a);const spot=mat(0x8b5a2b);const brn=mat(0x4a3020);const blk=mat(0x111);const horn=mat(0x3a2815);
+  addP(g,B(1.2,1.0,0.8),tan);
+  addP(g,S(0.5),tan,[0.35,0.55,0],null,[1,0.6,1]);
+  const neck=addP(g,C(0.22,0.3,2.5),tan,[0.35,1.9,0],[0,0,-0.15]);
+  const head=addP(g,B(0.45,0.35,0.35),tan,[0.65,3.2,0]);
+  addP(g,B(0.3,0.22,0.3),tan,[0.95,3.1,0]);
+  addP(g,S(0.08),blk,[1.12,3.15,0.1]);addP(g,S(0.08),blk,[1.12,3.15,-0.1]);
+  addP(g,C(0.04,0.04,0.28,8),tan,[0.55,3.5,0.12]);addP(g,C(0.04,0.04,0.28,8),tan,[0.55,3.5,-0.12]);
+  addP(g,S(0.07),horn,[0.55,3.68,0.12]);addP(g,S(0.07),horn,[0.55,3.68,-0.12]);
+  addP(g,S(0.15),tan,[0.45,3.4,0.28],null,[0.6,1,0.5]);addP(g,S(0.15),tan,[0.45,3.4,-0.28],null,[0.6,1,0.5]);
+  addP(g,S(0.09),mat(0xffffff),[0.75,3.3,0.2]);addP(g,S(0.09),mat(0xffffff),[0.75,3.3,-0.2]);
+  addP(g,S(0.06),blk,[0.78,3.3,0.24]);addP(g,S(0.06),blk,[0.78,3.3,-0.24]);
+  for(let i=0;i<10;i++)addP(g,B(0.06,0.18,0.08),brn,[0.45-i*0.02,0.85+i*0.22,0.15],[0,0,0.1]);
+  const spots=[[0.3,2.3,0.28],[0.35,1.8,0.32],[0.3,1.3,-0.3],[0.4,0.9,0.35],[-0.3,0.3,0.35],[0.3,0.2,-0.35],[0,-0.2,0.35],[-0.4,-0.2,-0.35],[0.4,-0.3,0.35],[0,0.2,0.4],[0.25,2.6,-0.28]];
+  spots.forEach(p=>addP(g,S(0.14),spot,p,null,[1.2,0.8,0.6]));
+  [[-0.35,-0.95,0.28],[0.35,-0.95,0.28],[-0.35,-0.95,-0.28],[0.35,-0.95,-0.28]].forEach(p=>{addP(g,C(0.1,0.08,1.3),tan,p);addP(g,B(0.16,0.12,0.2),blk,[p[0],p[1]-0.72,p[2]+0.03]);});
+  const tail=addP(g,C(0.04,0.03,0.6),tan,[-0.65,0.1,0],[0,0,-0.2]);
+  addP(g,S(0.1),brn,[-0.9,-0.2,0]);
+  animalAnimFn=(t)=>{neck.rotation.z=-0.15+Math.sin(t*0.5)*0.04;head.rotation.y=Math.sin(t*0.6)*0.1;tail.rotation.z=-0.2+Math.sin(t*3)*0.3;};
+};
+
+BUILDERS.H=()=>{
+  const g=animalGroup;const coat=mat(0xa0522d);const dk=mat(0x6b3410);const wht=mat(0xfffaf0);const blk=mat(0x1a1a1a);
+  addP(g,S(0.85,16),coat,null,null,[1.5,1,1]);
+  addP(g,S(0.5),coat,[0.7,0.15,0]);
+  const neck=addP(g,C(0.3,0.38,1.1),coat,[0.85,0.95,0],[0,0,0.5]);
+  const head=addP(g,B(0.42,0.5,0.35),coat,[1.15,1.55,0],[0,0,-0.2]);
+  addP(g,B(0.35,0.28,0.3),coat,[1.4,1.3,0],[0,0,-0.3]);
+  addP(g,B(0.2,0.12,0.28),mat(0x4a2810),[1.48,1.2,0],[0,0,-0.3]);
+  addP(g,S(0.06),blk,[1.5,1.38,0.08]);addP(g,S(0.06),blk,[1.5,1.38,-0.08]);
+  addP(g,B(0.06,0.4,0.25),wht,[1.15,1.5,0]);
+  addP(g,S(0.09),blk,[1.0,1.7,0.2]);addP(g,S(0.09),blk,[1.0,1.7,-0.2]);
+  addP(g,Co(0.09,0.3,4),coat,[0.85,1.95,0.15]);addP(g,Co(0.09,0.3,4),coat,[0.85,1.95,-0.15]);
+  for(let i=0;i<10;i++){const y=1.4-i*0.12;const x=0.75-i*0.08;addP(g,S(0.15-i*0.005),dk,[x,y,0.12]);addP(g,S(0.14-i*0.005),dk,[x,y,-0.12]);}
+  [[-0.5,-0.9,0.28],[0.5,-0.9,0.28],[-0.5,-0.9,-0.28],[0.5,-0.9,-0.28]].forEach(p=>{addP(g,C(0.12,0.1,0.9),coat,[p[0],p[1]+0.1,p[2]]);addP(g,C(0.11,0.09,0.4),dk,[p[0],p[1]-0.35,p[2]]);addP(g,B(0.18,0.15,0.25),blk,[p[0],p[1]-0.58,p[2]+0.02]);});
+  const tailG=new THREE.Group();
+  for(let i=0;i<10;i++)addP(tailG,S(0.1-i*0.005),dk,[-0.7-i*0.05,0-i*0.1,0]);
+  g.add(tailG);
+  animalAnimFn=(t)=>{tailG.rotation.z=Math.sin(t*2)*0.3;head.rotation.y=Math.sin(t*0.5)*0.1;};
+};
+
+BUILDERS.I=()=>{
+  const g=animalGroup;const grn=mat(0x4caf50);const dk=mat(0x2e7d32);const ylw=mat(0xfdd835);const blk=mat(0x111);
+  addP(g,B(1.4,0.35,0.5),grn);
+  addP(g,B(1.3,0.1,0.48),dk,[0,-0.2,0]);
+  addP(g,B(0.55,0.3,0.42),grn,[0.9,0.05,0]);
+  addP(g,B(0.35,0.2,0.36),grn,[1.25,-0.05,0]);
+  addP(g,S(0.2),mat(0xff8c42),[0.85,-0.2,0],null,[1,1.2,0.5]);
+  addP(g,S(0.08),ylw,[0.95,0.17,0.2]);addP(g,S(0.08),ylw,[0.95,0.17,-0.2]);
+  addP(g,S(0.04),blk,[1.0,0.17,0.24]);addP(g,S(0.04),blk,[1.0,0.17,-0.24]);
+  const spines=[];
+  for(let i=0;i<20;i++){const t=i/19;const h=0.25*Math.sin(t*Math.PI)+0.08;const s=addP(g,Co(0.05,h,4),dk,[0.7-i*0.12,0.2+h/2,0]);spines.push(s);}
+  [[-0.45,-0.2,0.3,-0.5],[0.3,-0.2,0.3,0.5],[-0.45,-0.2,-0.3,0.5],[0.3,-0.2,-0.3,-0.5]].forEach(([x,y,z,r])=>{addP(g,C(0.08,0.06,0.4),grn,[x,y-0.05,z],[0,0,r]);});
+  const tails=[];
+  for(let i=0;i<12;i++){const t=i/11;const s=addP(g,B(0.18*(1-t*0.9),0.2*(1-t*0.8),0.22*(1-t*0.85)),i%2===0?grn:dk,[-0.9-i*0.2,0,0]);tails.push(s);}
+  animalAnimFn=(t)=>{tails.forEach((s,i)=>{s.position.z=Math.sin(t*1.5+i*0.5)*0.15*(i/11);});spines.forEach((s,i)=>{s.rotation.z=Math.sin(t*2+i*0.2)*0.05;});};
+};
+
+BUILDERS.J=()=>{
+  const g=animalGroup;const gold=mat(0xe8a040);const spot=mat(0x2a1810);const wht=mat(0xfff5e6);const blk=mat(0x1a1a1a);
+  addP(g,S(0.85,16),gold,null,null,[1.5,1,1.1]);
+  addP(g,S(0.7,14),wht,[0,-0.15,0.35],null,[1.5,0.7,0.5]);
+  const head=addP(g,S(0.55,16),gold,[1.0,0.6,0]);
+  addP(g,B(0.35,0.32,0.4),gold,[1.3,0.4,0]);
+  addP(g,S(0.2),wht,[1.35,0.35,0]);
+  addP(g,S(0.1),blk,[1.5,0.48,0]);
+  addP(g,S(0.15),gold,[0.75,1.08,0.28]);addP(g,S(0.15),gold,[0.75,1.08,-0.28]);
+  addP(g,S(0.1),mat(0xffb8a0),[0.75,1.08,0.34]);addP(g,S(0.1),mat(0xffb8a0),[0.75,1.08,-0.34]);
+  addP(g,S(0.11,12),mat(0xaaff00,{emissive:0x88cc00,emissiveIntensity:0.3}),[1.15,0.75,0.22]);
+  addP(g,S(0.11,12),mat(0xaaff00,{emissive:0x88cc00,emissiveIntensity:0.3}),[1.15,0.75,-0.22]);
+  const rosettes=[[0.3,0.3,0.5],[0.5,0.4,-0.48],[-0.2,0.4,0.5],[-0.4,0.3,-0.47],[0.7,0.2,0.48],[-0.5,0.1,0.45],[0.2,-0.1,0.52],[-0.3,-0.2,-0.5],[0.5,-0.3,0.4],[-0.1,0.5,-0.4],[0.9,0.1,0.42],[-0.6,0.35,0.42]];
+  rosettes.forEach(p=>{addP(g,S(0.12),spot,p,null,[1.3,0.6,0.3]);addP(g,S(0.07),gold,[p[0],p[1],p[2]+0.01],null,[1.2,0.5,0.3]);});
+  [[-0.4,-0.8,0.35],[0.4,-0.8,0.35],[-0.4,-0.8,-0.35],[0.4,-0.8,-0.35]].forEach(p=>{addP(g,C(0.14,0.12,0.7),gold,p);addP(g,B(0.22,0.14,0.28),gold,[p[0],p[1]-0.4,p[2]+0.04]);});
+  const tails=[];
+  for(let i=0;i<8;i++){const s=addP(g,S(0.12-i*0.008),gold,[-1.2-i*0.18,-0.1+Math.sin(i*0.4)*0.2,0]);tails.push(s);}
+  animalAnimFn=(t)=>{tails.forEach((s,i)=>{s.position.y=-0.1+Math.sin(i*0.4+t*1.5)*0.2;s.position.z=Math.sin(t*1.2+i*0.3)*0.1;});animalGroup.scale.setScalar(1+Math.sin(t*1.2)*0.015);};
+};
+
+BUILDERS.K=()=>{
+  const g=animalGroup;const tan=mat(0xc48a5a);const lt=mat(0xe8c098);const blk=mat(0x1a1a1a);
+  addP(g,S(0.7,14),tan,[0,0.3,0],null,[0.9,1.2,0.8]);
+  addP(g,S(0.4),lt,[0.15,0.1,0],null,[1,1,0.6]);
+  addP(g,C(0.22,0.26,0.35),tan,[0.1,1.2,0]);
+  const head=addP(g,S(0.4,14),tan,[0.15,1.55,0],null,[1.2,1,1]);
+  addP(g,B(0.28,0.22,0.28),tan,[0.45,1.4,0]);
+  addP(g,S(0.08),blk,[0.6,1.45,0]);
+  const earL=addP(g,C(0.07,0.1,0.55,8),tan,[-0.1,2.0,0.15]);
+  const earR=addP(g,C(0.07,0.1,0.55,8),tan,[-0.1,2.0,-0.15]);
+  addP(g,S(0.08),blk,[0.3,1.6,0.25]);addP(g,S(0.08),blk,[0.3,1.6,-0.25]);
+  addP(g,C(0.07,0.06,0.45,8),tan,[0.3,0.55,0.28],[0,0,-0.5]);
+  addP(g,C(0.07,0.06,0.45,8),tan,[0.3,0.55,-0.28],[0,0,-0.5]);
+  addP(g,C(0.18,0.14,0.6),tan,[-0.3,-0.3,0.25],[0,0,0.5]);
+  addP(g,C(0.18,0.14,0.6),tan,[-0.3,-0.3,-0.25],[0,0,0.5]);
+  addP(g,C(0.14,0.1,0.7),tan,[-0.6,-0.65,0.3],[0,0,-0.4]);
+  addP(g,C(0.14,0.1,0.7),tan,[-0.6,-0.65,-0.3],[0,0,-0.4]);
+  addP(g,B(0.18,0.12,0.45),blk,[-0.7,-1.0,0.3]);addP(g,B(0.18,0.12,0.45),blk,[-0.7,-1.0,-0.3]);
+  for(let i=0;i<8;i++){const t=i/7;addP(g,S(0.22-t*0.12),tan,[-0.6-i*0.22,-0.65+Math.sin(t*1.5)*0.1,0]);}
+  // Joey
+  addP(g,S(0.18),tan,[0.3,0.05,0]);
+  addP(g,S(0.12),tan,[0.3,0.15,0]);
+  addP(g,S(0.025),blk,[0.38,0.17,0.08]);addP(g,S(0.025),blk,[0.38,0.17,-0.08]);
+  animalAnimFn=(t)=>{const hop=Math.abs(Math.sin(t*1.8));animalGroup.position.y=hop*0.3;earL.rotation.z=Math.sin(t*2)*0.1;earR.rotation.z=-Math.sin(t*2)*0.1;};
+};
+
+BUILDERS.L=()=>{
+  const g=animalGroup;const gold=mat(0xeab464);const mane=mat(0x6b3f10,{roughness:0.95});const dm=mat(0x4a2808);const wht=mat(0xfff5e0);const blk=mat(0x1a1a1a);
+  addP(g,S(0.9,16),gold,null,null,[1.4,1,1.1]);
+  addP(g,S(0.55),wht,[0,-0.25,0.45],null,[1.3,0.6,0.4]);
+  const maneG=new THREE.Group();
+  for(let i=0;i<20;i++){const a=(i/20)*Math.PI*2;addP(maneG,S(0.28+rnd(i)*0.1),i%2===0?mane:dm,[Math.cos(a)*0.85,Math.sin(a)*0.85,0]);}
+  for(let i=0;i<14;i++){const a=(i/14)*Math.PI*2+0.2;addP(maneG,S(0.25),mane,[Math.cos(a)*0.65,Math.sin(a)*0.65,0.08]);}
+  for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2;addP(maneG,S(0.22),dm,[Math.cos(a)*0.7,Math.sin(a)*0.6,-0.15]);}
+  maneG.position.set(1.0,0.7,0);
+  g.add(maneG);
+  const head=addP(g,S(0.48,16),gold,[1.05,0.7,0]);
+  addP(g,S(0.28),gold,[1.35,0.5,0],null,[1,0.85,0.9]);
+  addP(g,S(0.2),wht,[1.4,0.45,0],null,[1,0.8,0.9]);
+  addP(g,S(0.09),blk,[1.55,0.58,0]);
+  addP(g,S(0.13),gold,[0.85,1.15,0.3]);addP(g,S(0.13),gold,[0.85,1.15,-0.3]);
+  addP(g,S(0.1,12),mat(0xffc800),[1.2,0.82,0.2]);addP(g,S(0.1,12),mat(0xffc800),[1.2,0.82,-0.2]);
+  addP(g,S(0.06),blk,[1.23,0.82,0.25]);addP(g,S(0.06),blk,[1.23,0.82,-0.25]);
+  [[-0.4,-0.85,0.4],[0.4,-0.85,0.4],[-0.4,-0.85,-0.4],[0.4,-0.85,-0.4]].forEach(p=>{addP(g,C(0.16,0.14,0.75),gold,p);addP(g,S(0.22),gold,[p[0],p[1]-0.4,p[2]+0.05]);});
+  const tails=[];
+  for(let i=0;i<6;i++){const s=addP(g,S(0.08),gold,[-1.3-i*0.15,-0.1,0]);tails.push(s);}
+  addP(g,S(0.2),mane,[-2.25,-0.1,0]);
+  animalAnimFn=(t)=>{maneG.rotation.z=Math.sin(t*0.8)*0.05;tails.forEach((s,i)=>{s.position.y=-0.1+Math.sin(i*0.5+t*1.5)*0.2;});animalGroup.scale.setScalar(1+Math.sin(t*1)*0.02);head.rotation.y=Math.sin(t*0.4)*0.08;};
+};
+
+BUILDERS.M=()=>{
+  const g=animalGroup;const brn=mat(0x8b5a2b);const face=mat(0xf5d5a8);const blk=mat(0x1a1a1a);
+  addP(g,S(0.6,14),brn,null,null,[1,1.1,0.9]);
+  addP(g,S(0.35),mat(0xd4a575),[0.15,-0.15,0.35],null,[1,1,0.6]);
+  const head=addP(g,S(0.5,16),brn,[0,1.1,0]);
+  addP(g,S(0.32),face,[0,1.0,0.38],null,[1,1,0.5]);
+  addP(g,S(0.12),mat(0xffffff),[-0.15,1.1,0.52]);addP(g,S(0.12),mat(0xffffff),[0.15,1.1,0.52]);
+  addP(g,S(0.08),blk,[-0.15,1.1,0.6]);addP(g,S(0.08),blk,[0.15,1.1,0.6]);
+  addP(g,S(0.17),brn,[-0.5,1.1,0],null,[0.5,1.2,1.2]);
+  addP(g,S(0.17),brn,[0.5,1.1,0],null,[0.5,1.2,1.2]);
+  addP(g,S(0.12),face,[-0.5,1.1,0.05],null,[0.3,1,1]);
+  addP(g,S(0.12),face,[0.5,1.1,0.05],null,[0.3,1,1]);
+  const armL=addP(g,C(0.1,0.08,0.9),brn,[-0.65,0.2,0.1],[0,0,0.8]);
+  const armR=addP(g,C(0.1,0.08,0.9),brn,[0.65,0.2,0.1],[0,0,-0.8]);
+  addP(g,S(0.12),face,[-1.05,0.6,0.15]);addP(g,S(0.12),face,[1.05,0.6,0.15]);
+  addP(g,C(0.12,0.1,0.7),brn,[-0.28,-0.65,0.2]);
+  addP(g,C(0.12,0.1,0.7),brn,[0.28,-0.65,0.2]);
+  const tails=[];
+  for(let i=0;i<12;i++){const t=i/11;const s=addP(g,S(0.08-t*0.03),brn,[-0.5-i*0.15,0,0]);tails.push(s);}
+  addP(g,T(0.15,0.05),mat(0xffd700),[1.2,0.9,0.15],[0,0,1.5]);
+  animalAnimFn=(t)=>{armL.rotation.z=0.8+Math.sin(t*3)*0.2;armR.rotation.z=-0.8-Math.sin(t*3)*0.2;tails.forEach((s,i)=>{const tt=i/11;s.position.y=Math.sin(tt*Math.PI*1.5+t*2)*0.5;s.position.z=Math.cos(tt*Math.PI+t)*0.2;});head.rotation.y=Math.sin(t*1.2)*0.15;};
+};
+
+BUILDERS.N=()=>{
+  const g=animalGroup;const bl=mat(0x4a90c2,{roughness:0.4});const lt=mat(0xb8dff0);const iv=mat(0xfff8e8,{metalness:0.1});const blk=mat(0x1a1a1a);const spot=mat(0x2a5a7f);
+  addP(g,S(0.85,18),bl,null,null,[1.6,1,1]);
+  addP(g,S(0.7,14),lt,[0.1,-0.3,0],null,[1.5,0.5,0.85]);
+  addP(g,S(0.55,14),bl,[0.9,0.15,0]);
+  const tuskG=new THREE.Group();
+  addP(tuskG,C(0.07,0.02,2.0,12),iv,[0,0,0],[0,0,-Math.PI/2]);
+  for(let i=0;i<20;i++){const t=i/19;const r=0.07-t*0.05;addP(tuskG,T(r+0.005,0.012,6),mat(0xccc8b0),[-1+i*0.1,0,0],[Math.PI/2,i*0.4,0]);}
+  tuskG.position.set(2.2,0.2,0);
+  g.add(tuskG);
+  addP(g,S(0.08),blk,[1.2,0.25,0.35]);addP(g,S(0.08),blk,[1.2,0.25,-0.35]);
+  addP(g,S(0.025),mat(0xfff),[1.23,0.28,0.38]);addP(g,S(0.025),mat(0xfff),[1.23,0.28,-0.38]);
+  const finL=addP(g,B(0.1,0.15,0.6),bl,[0.2,-0.4,0.75],[0,0.3,-0.2]);
+  const finR=addP(g,B(0.1,0.15,0.6),bl,[0.2,-0.4,-0.75],[0,-0.3,0.2]);
+  addP(g,B(0.15,0.12,0.3),bl,[-1.25,0,0]);
+  addP(g,B(0.1,0.08,0.8),bl,[-1.45,0,0.3],[0,0,0.1]);
+  addP(g,B(0.1,0.08,0.8),bl,[-1.45,0,-0.3],[0,0,-0.1]);
+  [[0.3,0.4,0.5],[-0.2,0.3,0.55],[0.7,0.35,0.5],[-0.5,0.4,-0.55],[0.2,0.45,-0.5],[-0.8,0.2,0.52]].forEach(p=>addP(g,S(0.08),spot,p,null,[1.3,0.8,0.3]));
+  animalAnimFn=(t)=>{animalGroup.rotation.z=Math.sin(t*0.7)*0.1;animalGroup.position.y=Math.sin(t*0.5)*0.1;finL.rotation.z=-0.2+Math.sin(t*2)*0.15;finR.rotation.z=0.2+Math.sin(t*2+Math.PI)*0.15;};
+};
+
+BUILDERS.O=()=>{
+  const g=animalGroup;const brn=mat(0x8b6f47,{roughness:0.9});const dk=mat(0x5a432a);const lt=mat(0xd4b57a);const cream=mat(0xf5ead4);const or=mat(0xff8c42);const blk=mat(0x1a1a1a);
+  addP(g,C(0.6,0.7,1.4,14),brn,[0,-0.1,0]);
+  for(let ring=0;ring<3;ring++){for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2;addP(g,S(0.09),i%2===0?dk:lt,[Math.cos(a)*0.7,-0.5+ring*0.4,Math.sin(a)*0.7],null,[1,0.6,0.6]);}}
+  addP(g,C(0.5,0.55,1.0,12),cream,[0,-0.2,0.2],null,[1,1,0.5]);
+  const head=addP(g,S(0.65,16),brn,[0,0.85,0]);
+  addP(g,C(0.55,0.55,0.15,16),cream,[0,0.85,0.4],[Math.PI/2,0,0],[1,1,0.3]);
+  addP(g,S(0.22,14),mat(0xffd600),[-0.2,0.9,0.4]);addP(g,S(0.22,14),mat(0xffd600),[0.2,0.9,0.4]);
+  addP(g,S(0.14,14),blk,[-0.2,0.9,0.55]);addP(g,S(0.14,14),blk,[0.2,0.9,0.55]);
+  addP(g,S(0.05),mat(0xffffff),[-0.17,0.95,0.67]);addP(g,S(0.05),mat(0xffffff),[0.23,0.95,0.67]);
+  addP(g,T(0.22,0.03,8),dk,[-0.2,0.9,0.4]);addP(g,T(0.22,0.03,8),dk,[0.2,0.9,0.4]);
+  addP(g,Co(0.08,0.2,4),or,[0,0.75,0.5],[Math.PI/2,0,0]);
+  addP(g,Co(0.1,0.3,4),brn,[-0.28,1.35,0.15]);addP(g,Co(0.1,0.3,4),brn,[0.28,1.35,0.15]);
+  const wingL=addP(g,B(0.15,0.9,0.4),brn,[-0.65,0,0],[0,0,0.2]);
+  const wingR=addP(g,B(0.15,0.9,0.4),brn,[0.65,0,0],[0,0,-0.2]);
+  for(let i=0;i<5;i++){addP(g,B(0.12,0.1,0.35),dk,[-0.7,0.3-i*0.15,0]);addP(g,B(0.12,0.1,0.35),dk,[0.7,0.3-i*0.15,0]);}
+  for(let i=-1;i<=1;i++){addP(g,B(0.08,0.2,0.1),or,[-0.15+i*0.13,-0.85,0.1]);addP(g,B(0.08,0.2,0.1),or,[0.15+i*0.13,-0.85,0.1]);}
+  animalAnimFn=(t)=>{head.rotation.y=Math.sin(t*0.7)*0.8;animalGroup.scale.setScalar(1+Math.sin(t*1.2)*0.015);wingL.rotation.z=0.2+Math.sin(t*1.5)*0.03;wingR.rotation.z=-0.2-Math.sin(t*1.5)*0.03;};
+};
+
+BUILDERS.P=()=>{
+  const g=animalGroup;const wht=mat(0xf5f5f5);const blk=mat(0x1a1a1a);const pink=mat(0xffb6c1);const grn=mat(0x4caf50);
+  addP(g,S(1.0,16),wht);
+  addP(g,T(0.85,0.35,10),blk,[0,0.3,0],[Math.PI/2,0,0],[1,1,0.5]);
+  const head=addP(g,S(0.65,16),wht,[0,1.5,0]);
+  addP(g,S(0.25),wht,[0,1.35,0.55]);
+  addP(g,S(0.1),blk,[0,1.4,0.75]);
+  addP(g,S(0.17,14),blk,[-0.25,1.55,0.5],null,[1,1.3,0.7]);
+  addP(g,S(0.17,14),blk,[0.25,1.55,0.5],null,[1,1.3,0.7]);
+  addP(g,S(0.08),mat(0xffffff),[-0.25,1.58,0.63]);addP(g,S(0.08),mat(0xffffff),[0.25,1.58,0.63]);
+  addP(g,S(0.05),blk,[-0.25,1.58,0.68]);addP(g,S(0.05),blk,[0.25,1.58,0.68]);
+  addP(g,S(0.22),blk,[-0.5,2.0,0]);addP(g,S(0.22),blk,[0.5,2.0,0]);
+  addP(g,S(0.12),pink,[-0.5,2.0,0.1]);addP(g,S(0.12),pink,[0.5,2.0,0.1]);
+  const armL=addP(g,C(0.22,0.2,0.8),blk,[-0.85,0.1,0.1],[0,0,0.4]);
+  const armR=addP(g,C(0.22,0.2,0.8),blk,[0.85,0.1,0.1],[0,0,-0.4]);
+  addP(g,S(0.25),blk,[-1.15,-0.25,0.15]);addP(g,S(0.25),blk,[1.15,-0.25,0.15]);
+  addP(g,C(0.3,0.27,0.75),blk,[-0.45,-0.85,0.1]);
+  addP(g,C(0.3,0.27,0.75),blk,[0.45,-0.85,0.1]);
+  addP(g,C(0.05,0.05,1.4,8),grn,[1.2,0.3,0.4],[0,0,-0.3]);
+  for(let i=0;i<5;i++)addP(g,C(0.07,0.07,0.05,8),mat(0x2e7d32),[1.2+i*0.08,0.3-i*0.24,0.4],[0,0,-0.3]);
+  addP(g,B(0.3,0.05,0.1),grn,[1.5,0.8,0.5],[0,0,0.5]);
+  animalAnimFn=(t)=>{animalGroup.scale.setScalar(1+Math.sin(t*0.8)*0.02);head.rotation.z=Math.sin(t*0.6)*0.05;armL.rotation.z=0.4+Math.sin(t*1.2)*0.05;armR.rotation.z=-0.4-Math.sin(t*1.2)*0.05;};
+};
+
+BUILDERS.Q=()=>{
+  const g=animalGroup;const brn=mat(0x8b5a2b);const cream=mat(0xf5deb3);const dk=mat(0x4a3020);const rust=mat(0xa0522d);const blk=mat(0x111);
+  addP(g,S(0.65,14),brn,null,null,[1,1.2,0.95]);
+  addP(g,S(0.45),cream,[0,-0.3,0.25],null,[1,0.6,0.5]);
+  for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2;addP(g,S(0.05),dk,[Math.cos(a)*0.5,0.3+(i%3)*0.2-0.2,Math.sin(a)*0.5]);}
+  const head=addP(g,S(0.32),brn,[0,0.85,0.1]);
+  addP(g,S(0.2),cream,[0,0.82,0.32],null,[1,0.8,0.6]);
+  const plume=addP(g,C(0.015,0.05,0.35),dk,[0,1.2,0.1],[-0.3,0,0]);
+  addP(g,S(0.1),blk,[0,1.37,0.25]);
+  addP(g,S(0.06),rust,[0,1.43,0.28]);
+  addP(g,S(0.08),mat(0xffffff),[-0.15,0.88,0.3]);addP(g,S(0.08),mat(0xffffff),[0.15,0.88,0.3]);
+  addP(g,S(0.06),blk,[-0.15,0.88,0.36]);addP(g,S(0.06),blk,[0.15,0.88,0.36]);
+  addP(g,Co(0.05,0.15,4),mat(0x555),[0,0.75,0.4],[Math.PI/2,0,0]);
+  addP(g,C(0.04,0.04,0.4),mat(0xffa000),[-0.18,-0.75,0.1]);
+  addP(g,C(0.04,0.04,0.4),mat(0xffa000),[0.18,-0.75,0.1]);
+  const wingL=addP(g,B(0.08,0.4,0.3),dk,[-0.55,0,0],[0,0,0.2]);
+  const wingR=addP(g,B(0.08,0.4,0.3),dk,[0.55,0,0],[0,0,-0.2]);
+  addP(g,Co(0.15,0.35,4),brn,[-0.5,0.1,0],[0,0,Math.PI/2]);
+  animalAnimFn=(t)=>{plume.rotation.x=-0.3+Math.sin(t*3)*0.15;head.rotation.y=Math.sin(t*1.2)*0.2;wingL.rotation.z=0.2+Math.sin(t*4)*0.08;wingR.rotation.z=-0.2-Math.sin(t*4)*0.08;animalGroup.position.y=Math.abs(Math.sin(t*2))*0.04;};
+};
+
+BUILDERS.R=()=>{
+  const g=animalGroup;const wht=mat(0xfafafa);const pink=mat(0xffc0cb);const grey=mat(0xbfbfbf);const blk=mat(0x1a1a1a);
+  addP(g,S(0.6,14),wht,[0,-0.1,0],null,[1,1.1,1]);
+  addP(g,S(0.35),wht,[0,-0.15,0.4],null,[1,1.2,0.5]);
+  const head=addP(g,S(0.42,14),wht,[0,0.65,0.15]);
+  addP(g,S(0.15),wht,[-0.2,0.55,0.35]);addP(g,S(0.15),wht,[0.2,0.55,0.35]);
+  const earL=addP(g,C(0.08,0.12,0.85,8),wht,[-0.2,1.4,0.05],[-0.1,0,-0.1]);
+  const earR=addP(g,C(0.08,0.12,0.85,8),wht,[0.2,1.4,0.05],[-0.1,0,0.1]);
+  addP(g,C(0.05,0.08,0.7,8),pink,[-0.2,1.4,0.12],[-0.1,0,-0.1]);
+  addP(g,C(0.05,0.08,0.7,8),pink,[0.2,1.4,0.12],[-0.1,0,0.1]);
+  addP(g,S(0.09),blk,[-0.15,0.72,0.42]);addP(g,S(0.09),blk,[0.15,0.72,0.42]);
+  addP(g,S(0.03),mat(0xfff),[-0.12,0.75,0.5]);addP(g,S(0.03),mat(0xfff),[0.18,0.75,0.5]);
+  addP(g,S(0.05),pink,[0,0.55,0.5]);
+  addP(g,B(0.04,0.08,0.03),mat(0xffffff),[-0.03,0.45,0.48]);
+  addP(g,B(0.04,0.08,0.03),mat(0xffffff),[0.03,0.45,0.48]);
+  addP(g,S(0.18),wht,[-0.25,-0.4,0.35],null,[0.8,0.8,1.2]);
+  addP(g,S(0.18),wht,[0.25,-0.4,0.35],null,[0.8,0.8,1.2]);
+  addP(g,S(0.3),wht,[-0.35,-0.5,-0.15],null,[1,0.9,1.2]);
+  addP(g,S(0.3),wht,[0.35,-0.5,-0.15],null,[1,0.9,1.2]);
+  addP(g,S(0.2),wht,[0,0,-0.55]);
+  animalAnimFn=(t)=>{const hop=Math.max(0,Math.sin(t*2));animalGroup.position.y=hop*0.25;earL.rotation.z=-0.1+Math.sin(t*3)*0.1;earR.rotation.z=0.1-Math.sin(t*3)*0.1;head.rotation.x=Math.sin(t*2)*0.05;};
+};
+
+BUILDERS.S=()=>{
+  const g=animalGroup;const grn=mat(0x4caf50);const dk=mat(0x1b5e20);const ylw=mat(0xfdd835);const red=mat(0xff3d3d);const blk=mat(0x111);
+  const segs=[];
+  for(let i=0;i<18;i++){const t=i/17;const x=Math.sin(t*Math.PI*3)*0.8;const y=-0.5+t*1.8;const z=Math.cos(t*Math.PI*3)*0.4;const r=0.2-t*0.08;const col=i%3===0?ylw:(i%3===1?grn:dk);const s=addP(g,S(r,10),col,[x,y,z]);segs.push({m:s,x,y,z});}
+  const head=addP(g,S(0.25,12),grn,[0,1.4,0],null,[1.3,1,1]);
+  addP(g,S(0.06),ylw,[0.18,1.48,0.15]);addP(g,S(0.06),ylw,[0.18,1.48,-0.15]);
+  addP(g,S(0.03),blk,[0.22,1.48,0.18]);addP(g,S(0.03),blk,[0.22,1.48,-0.18]);
+  const t1=addP(g,B(0.2,0.02,0.02),red,[0.4,1.35,0.05]);
+  const t2=addP(g,B(0.2,0.02,0.02),red,[0.4,1.35,-0.05]);
+  animalAnimFn=(t)=>{segs.forEach((s,i)=>{const w=Math.sin(t*2-i*0.3)*0.15;s.m.position.x=s.x+w;s.m.position.z=s.z+Math.cos(t*2-i*0.3)*0.1;});t1.scale.x=1+Math.sin(t*8)*0.4;t2.scale.x=1+Math.sin(t*8)*0.4;head.rotation.y=Math.sin(t*1.5)*0.2;};
+};
+
+BUILDERS.T=()=>{
+  const g=animalGroup;const or=mat(0xe67e22);const blk=mat(0x1a1a1a);const wht=mat(0xfff8f0);
+  addP(g,S(0.85,16),or,null,null,[1.5,1,1.1]);
+  addP(g,S(0.7,14),wht,[0,-0.15,0.35],null,[1.5,0.7,0.5]);
+  for(let i=0;i<6;i++){const x=-0.6+i*0.24;addP(g,B(0.08,0.7,0.4),blk,[x,0.2,0.55],[0.2,0,0]);addP(g,B(0.08,0.7,0.4),blk,[x,0.2,-0.55],[-0.2,0,0]);addP(g,B(0.08,0.5,0.3),blk,[x,0.7,0]);}
+  const head=addP(g,S(0.55,16),or,[1.0,0.6,0]);
+  addP(g,B(0.35,0.32,0.4),or,[1.3,0.4,0]);
+  addP(g,S(0.2),wht,[1.35,0.35,0]);
+  addP(g,S(0.1),blk,[1.5,0.48,0]);
+  addP(g,B(0.04,0.3,0.1),blk,[0.8,0.75,0.25],[0,0,0.3]);addP(g,B(0.04,0.3,0.1),blk,[0.8,0.75,-0.25],[0,0,0.3]);
+  addP(g,B(0.04,0.25,0.1),blk,[1.0,0.9,0.15]);addP(g,B(0.04,0.25,0.1),blk,[1.0,0.9,-0.15]);
+  addP(g,S(0.15),or,[0.75,1.08,0.28]);addP(g,S(0.15),or,[0.75,1.08,-0.28]);
+  addP(g,S(0.1),mat(0xffb8a0),[0.75,1.08,0.34]);addP(g,S(0.1),mat(0xffb8a0),[0.75,1.08,-0.34]);
+  addP(g,S(0.11,12),mat(0xffb000,{emissive:0xff6000,emissiveIntensity:0.3}),[1.15,0.78,0.22]);
+  addP(g,S(0.11,12),mat(0xffb000,{emissive:0xff6000,emissiveIntensity:0.3}),[1.15,0.78,-0.22]);
+  addP(g,B(0.03,0.12,0.04),blk,[1.18,0.78,0.26]);addP(g,B(0.03,0.12,0.04),blk,[1.18,0.78,-0.26]);
+  addP(g,Co(0.04,0.15,4),wht,[1.43,0.25,0.1],[Math.PI,0,0]);
+  addP(g,Co(0.04,0.15,4),wht,[1.43,0.25,-0.1],[Math.PI,0,0]);
+  [[-0.4,-0.8,0.35],[0.4,-0.8,0.35],[-0.4,-0.8,-0.35],[0.4,-0.8,-0.35]].forEach(p=>{addP(g,C(0.14,0.12,0.7),or,p);addP(g,B(0.22,0.14,0.28),or,[p[0],p[1]-0.4,p[2]+0.04]);addP(g,B(0.04,0.3,0.3),blk,[p[0],p[1],p[2]]);});
+  const tails=[];
+  for(let i=0;i<8;i++){const s=addP(g,S(0.12-i*0.008),i%2===0?or:blk,[-1.2-i*0.18,-0.1,0]);tails.push(s);}
+  animalAnimFn=(t)=>{tails.forEach((s,i)=>{s.position.y=-0.1+Math.sin(i*0.4+t*1.8)*0.25;s.position.z=Math.sin(t*1.5+i*0.3)*0.15;});animalGroup.scale.setScalar(1+Math.sin(t*1.2)*0.02);head.rotation.y=Math.sin(t*0.5)*0.1;};
+};
+
+BUILDERS.U=()=>{
+  const g=animalGroup;const wht=mat(0xffffff);const pink=mat(0xffc0cb);const gold=mat(0xffd700,{metalness:0.8,roughness:0.2});const rainbow=[0xff3860,0xff9500,0xfff200,0x52eb6a,0x3a86ff,0x9b5de5];
+  addP(g,S(0.85,16),wht,null,null,[1.5,1,1]);
+  addP(g,S(0.5),wht,[0.7,0.15,0]);
+  const neck=addP(g,C(0.3,0.38,1.1),wht,[0.85,0.95,0],[0,0,0.5]);
+  const head=addP(g,B(0.42,0.5,0.35),wht,[1.15,1.55,0],[0,0,-0.2]);
+  addP(g,B(0.35,0.28,0.3),wht,[1.4,1.3,0],[0,0,-0.3]);
+  addP(g,B(0.2,0.12,0.28),pink,[1.48,1.2,0],[0,0,-0.3]);
+  const hornG=new THREE.Group();
+  addP(hornG,Co(0.1,0.8,8),gold,[0,0,0]);
+  for(let i=0;i<12;i++){const t=i/11;addP(hornG,T(0.08-t*0.07,0.018,6),gold,[0,-0.35+t*0.7,0],[Math.PI/2,0,0]);}
+  hornG.position.set(1.0,2.05,0);
+  hornG.rotation.z=0.1;
+  g.add(hornG);
+  addP(g,S(0.1,12),mat(0x9333ea),[1.0,1.7,0.2]);addP(g,S(0.1,12),mat(0x9333ea),[1.0,1.7,-0.2]);
+  addP(g,S(0.04),mat(0xffffff),[1.04,1.73,0.25]);addP(g,S(0.04),mat(0xffffff),[1.04,1.73,-0.25]);
+  addP(g,Co(0.09,0.3,4),wht,[0.85,1.95,0.15]);addP(g,Co(0.09,0.3,4),wht,[0.85,1.95,-0.15]);
+  addP(g,Co(0.05,0.2,4),pink,[0.85,1.93,0.15]);addP(g,Co(0.05,0.2,4),pink,[0.85,1.93,-0.15]);
+  for(let i=0;i<10;i++){const color=mat(rainbow[i%6]);const y=1.4-i*0.12;const x=0.75-i*0.08;addP(g,S(0.16-i*0.005),color,[x,y,0.12]);addP(g,S(0.15-i*0.005),color,[x,y,-0.12]);}
+  [[-0.5,-0.9,0.28],[0.5,-0.9,0.28],[-0.5,-0.9,-0.28],[0.5,-0.9,-0.28]].forEach(p=>{addP(g,C(0.12,0.1,0.9),wht,[p[0],p[1]+0.1,p[2]]);addP(g,C(0.11,0.09,0.4),gold,[p[0],p[1]-0.35,p[2]]);});
+  const tailG=new THREE.Group();
+  for(let i=0;i<12;i++)addP(tailG,S(0.12-i*0.006),mat(rainbow[i%6]),[-0.7-i*0.06,-i*0.12,Math.sin(i*0.5)*0.1]);
+  g.add(tailG);
+  const sparkles=[];
+  for(let i=0;i<6;i++){const a=(i/6)*Math.PI*2;const sp=addP(g,S(0.05),mat(rainbow[i],{emissive:rainbow[i],emissiveIntensity:0.5}),[Math.cos(a)*2,1.5+Math.sin(a)*0.8,Math.sin(a)*1]);sparkles.push(sp);}
+  animalAnimFn=(t)=>{tailG.rotation.z=Math.sin(t*2)*0.3;head.rotation.y=Math.sin(t*0.5)*0.1;hornG.rotation.y=t*2;animalGroup.position.y=Math.sin(t*1.5)*0.1;sparkles.forEach((s,i)=>{if(s.material.emissive)s.material.emissiveIntensity=0.5+Math.sin(t*3+i)*0.3;});};
+};
+
+BUILDERS.V=()=>{
+  const g=animalGroup;const brn=mat(0x3e2723);const dk=mat(0x1b1210);const lt=mat(0x6d4c41);const red=mat(0xd32f2f);const ylw=mat(0xfdd835);const blk=mat(0x111);
+  addP(g,S(0.75,14),brn,null,null,[1,1.1,1]);
+  for(let i=0;i<8;i++){const a=(i/8)*Math.PI;addP(g,S(0.15),dk,[Math.cos(a)*0.5-0.3,0.1,Math.sin(a)*0.6],null,[1,0.5,0.8]);}
+  const neck=addP(g,C(0.2,0.25,0.5),red,[0.3,0.65,0],[0,0,-0.3]);
+  const head=addP(g,S(0.3,12),red,[0.5,0.95,0]);
+  addP(g,Co(0.1,0.3,6),ylw,[0.75,0.85,0],[0,0,-Math.PI/2-0.3]);
+  addP(g,Co(0.06,0.15,6),mat(0xc7a117),[0.85,0.75,0],[0,0,-Math.PI/2-0.6]);
+  addP(g,S(0.06,10),ylw,[0.55,1.02,0.18]);addP(g,S(0.06,10),ylw,[0.55,1.02,-0.18]);
+  addP(g,S(0.03),blk,[0.58,1.02,0.22]);addP(g,S(0.03),blk,[0.58,1.02,-0.22]);
+  for(let i=0;i<4;i++)addP(g,S(0.12-i*0.02),red,[0.2,0.4+i*0.08,0],null,[1,0.5,1]);
+  for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2;addP(g,Co(0.12,0.25,4),lt,[0.15+Math.cos(a)*0.3,0.35,Math.sin(a)*0.3],[0,0,a]);}
+  const wingL=addP(g,B(1.3,0.15,0.45),brn,[0,0.1,0.8],[0,0,-0.15]);
+  const wingR=addP(g,B(1.3,0.15,0.45),brn,[0,0.1,-0.8],[0,0,0.15]);
+  for(let i=0;i<6;i++){addP(g,B(0.2,0.08,0.4),dk,[-0.4+i*0.2,0,1.0],[0,0,-0.1]);addP(g,B(0.2,0.08,0.4),dk,[-0.4+i*0.2,0,-1.0],[0,0,0.1]);}
+  addP(g,C(0.08,0.06,0.4),dk,[-0.15,-0.75,0.12]);addP(g,C(0.08,0.06,0.4),dk,[-0.15,-0.75,-0.12]);
+  animalAnimFn=(t)=>{wingL.rotation.z=-0.15+Math.sin(t*1.5)*0.15;wingR.rotation.z=0.15-Math.sin(t*1.5)*0.15;head.rotation.y=Math.sin(t*1)*0.3;neck.rotation.z=-0.3+Math.sin(t*0.8)*0.1;};
+};
+
+BUILDERS.W=()=>{
+  const g=animalGroup;const grey=mat(0x5a6378);const dk=mat(0x2c3e50);const wht=mat(0xdadfe8);const blk=mat(0x0a0a0a);const ylw=mat(0xffd600);
+  addP(g,S(0.75,14),grey,null,null,[1.5,1,1]);
+  addP(g,S(0.5),wht,[0,-0.2,0.35],null,[1.4,0.7,0.5]);
+  addP(g,S(0.45),grey,[0.6,0.1,0]);
+  const head=addP(g,S(0.45,14),grey,[0.95,0.6,0]);
+  addP(g,B(0.45,0.28,0.32),grey,[1.3,0.42,0]);
+  addP(g,B(0.3,0.15,0.3),dk,[1.45,0.35,0]);
+  addP(g,S(0.09),blk,[1.55,0.45,0]);
+  addP(g,Co(0.14,0.4,4),grey,[0.72,1.2,0.25]);addP(g,Co(0.14,0.4,4),grey,[0.72,1.2,-0.25]);
+  addP(g,Co(0.08,0.25,4),dk,[0.72,1.18,0.25]);addP(g,Co(0.08,0.25,4),dk,[0.72,1.18,-0.25]);
+  addP(g,S(0.1,12),ylw,[1.1,0.75,0.22]);addP(g,S(0.1,12),ylw,[1.1,0.75,-0.22]);
+  addP(g,B(0.025,0.1,0.03),blk,[1.12,0.75,0.27]);addP(g,B(0.025,0.1,0.03),blk,[1.12,0.75,-0.27]);
+  addP(g,Co(0.04,0.15,4),wht,[1.4,0.22,0.1],[Math.PI,0,0]);
+  addP(g,Co(0.04,0.15,4),wht,[1.4,0.22,-0.1],[Math.PI,0,0]);
+  [[-0.4,-0.8,0.35],[0.4,-0.8,0.35],[-0.4,-0.8,-0.35],[0.4,-0.8,-0.35]].forEach(p=>{addP(g,C(0.13,0.11,0.7),grey,p);addP(g,B(0.2,0.12,0.25),dk,[p[0],p[1]-0.4,p[2]+0.04]);});
+  const tails=[];
+  for(let i=0;i<8;i++){const s=addP(g,S(0.14-i*0.008),grey,[-1.15-i*0.15,-0.1,0]);tails.push(s);}
+  addP(g,S(0.16),wht,[-2.3,-0.1,0]);
+  animalAnimFn=(t)=>{tails.forEach((s,i)=>{s.position.y=-0.1+Math.sin(i*0.4+t*1.5)*0.15;});head.rotation.y=Math.sin(t*0.6)*0.15;head.rotation.z=-0.15+Math.sin(t*0.8)*0.1;animalGroup.position.y=Math.sin(t*1.2)*0.04;};
+};
+
+BUILDERS.X=()=>{
+  const g=animalGroup;const trans=new THREE.MeshPhysicalMaterial({color:0xaaddff,transparent:true,opacity:0.4,roughness:0.3,transmission:0.6,thickness:0.5,side:THREE.DoubleSide});
+  const bone=mat(0xffffff);const blk=mat(0x111);
+  addP(g,S(0.7,16),trans,null,null,[1.6,1,0.5]);
+  // Spine
+  addP(g,C(0.03,0.03,1.4,6),bone,[0,0,0],[0,0,Math.PI/2]);
+  // Ribs
+  for(let i=0;i<10;i++){const x=-0.6+i*0.13;addP(g,T(0.3,0.025,6),bone,[x,0,0],[Math.PI/2,0,0],[1,0.7,0.4]);}
+  // Skull
+  addP(g,S(0.22,12),bone,[0.85,0,0],null,[1,0.8,0.6]);
+  addP(g,S(0.08),blk,[0.95,0.1,0.18]);addP(g,S(0.08),blk,[0.95,0.1,-0.18]);
+  // Eye
+  addP(g,S(0.035),mat(0xffd600),[0.97,0.1,0.22]);addP(g,S(0.035),mat(0xffd600),[0.97,0.1,-0.22]);
+  // Tail fin
+  const tail=addP(g,B(0.5,0.7,0.08),trans,[-1.15,0,0],[0,0,0]);
+  addP(g,B(0.5,0.4,0.08),trans,[-1.25,0.35,0],[0,0,-0.3]);
+  addP(g,B(0.5,0.4,0.08),trans,[-1.25,-0.35,0],[0,0,0.3]);
+  // Fins
+  const finT=addP(g,B(0.3,0.3,0.05),trans,[0,0.5,0],[0,0,0.3]);
+  addP(g,B(0.3,0.2,0.05),trans,[0.3,-0.45,0],[0,0,-0.3]);
+  // Inner glow spine backlight
+  addP(g,S(0.04),mat(0xff6060,{emissive:0xff4040,emissiveIntensity:0.6}),[0.3,0,0]);
+  addP(g,S(0.04),mat(0xff6060,{emissive:0xff4040,emissiveIntensity:0.6}),[-0.3,0,0]);
+  animalAnimFn=(t)=>{animalGroup.position.y=Math.sin(t*1.2)*0.15;animalGroup.rotation.z=Math.sin(t*0.8)*0.08;tail.rotation.y=Math.sin(t*3)*0.3;finT.rotation.z=0.3+Math.sin(t*2)*0.1;};
+};
+
+BUILDERS.Y=()=>{
+  const g=animalGroup;const fur=mat(0x4e342e,{roughness:0.95});const ltFur=mat(0x6d4c41);const horn=mat(0x3e2723);const blk=mat(0x111);const wht=mat(0xeee);
+  addP(g,S(1.0,16),fur,null,null,[1.4,1,1.1]);
+  // Shaggy fur tufts
+  for(let i=0;i<20;i++){const a=(i/20)*Math.PI*2;const r=0.9;addP(g,S(0.25+rnd(i)*0.1),i%2===0?fur:ltFur,[Math.cos(a)*r*1.3,-0.1+rnd(i+50)*0.3,Math.sin(a)*r*0.9]);}
+  const head=addP(g,S(0.6,14),fur,[1.0,0.5,0]);
+  // Face tuft
+  for(let i=0;i<6;i++){const a=(i/6)*Math.PI*2;addP(g,S(0.1),ltFur,[1.0+Math.cos(a)*0.35,0.5+Math.sin(a)*0.35,0.45]);}
+  addP(g,B(0.4,0.3,0.4),fur,[1.35,0.35,0]);
+  addP(g,S(0.15),ltFur,[1.4,0.3,0]);
+  addP(g,S(0.09),blk,[1.55,0.4,0]);
+  addP(g,S(0.08),blk,[1.15,0.7,0.22]);addP(g,S(0.08),blk,[1.15,0.7,-0.22]);
+  // Curved horns
+  addP(g,C(0.06,0.03,0.5,8),horn,[0.75,1.05,0.28],[-0.3,0,0.3]);
+  addP(g,C(0.06,0.03,0.5,8),horn,[0.75,1.05,-0.28],[0.3,0,0.3]);
+  addP(g,S(0.06),horn,[0.6,1.25,0.4]);addP(g,S(0.06),horn,[0.6,1.25,-0.4]);
+  [[-0.5,-0.85,0.4],[0.5,-0.85,0.4],[-0.5,-0.85,-0.4],[0.5,-0.85,-0.4]].forEach(p=>{addP(g,C(0.18,0.16,0.75),fur,p);addP(g,B(0.25,0.15,0.3),blk,[p[0],p[1]-0.42,p[2]+0.04]);});
+  const tail=addP(g,C(0.1,0.05,0.6),fur,[-1.25,0,0],[0,0,0.3]);
+  addP(g,S(0.18),ltFur,[-1.5,-0.05,0]);
+  animalAnimFn=(t)=>{animalGroup.scale.setScalar(1+Math.sin(t*0.7)*0.015);head.rotation.z=Math.sin(t*0.5)*0.05;tail.rotation.z=0.3+Math.sin(t*2)*0.2;};
+};
+
+BUILDERS.Z=()=>{
+  const g=animalGroup;const wht=mat(0xffffff);const blk=mat(0x1a1a1a);const mane=mat(0x222);
+  addP(g,S(0.85,16),wht,null,null,[1.5,1,1]);
+  // Body stripes
+  for(let i=0;i<10;i++){const x=-0.65+i*0.15;addP(g,B(0.08,0.9,0.3),blk,[x,0.2,0.55],[0.1,0,0]);addP(g,B(0.08,0.9,0.3),blk,[x,0.2,-0.55],[-0.1,0,0]);addP(g,B(0.08,0.4,0.3),blk,[x,0.75,0]);}
+  addP(g,S(0.5),wht,[0.7,0.15,0]);
+  const neck=addP(g,C(0.3,0.38,1.1),wht,[0.85,0.95,0],[0,0,0.5]);
+  // Neck stripes
+  for(let i=0;i<7;i++){const y=0.55+i*0.18;addP(g,T(0.33,0.05,6),blk,[0.85-i*0.05,y,0],[0,Math.PI/2,0]);}
+  const head=addP(g,B(0.42,0.5,0.35),wht,[1.15,1.55,0],[0,0,-0.2]);
+  addP(g,B(0.35,0.28,0.3),wht,[1.4,1.3,0],[0,0,-0.3]);
+  addP(g,B(0.2,0.12,0.28),blk,[1.48,1.2,0],[0,0,-0.3]);
+  addP(g,S(0.06),blk,[1.5,1.38,0.08]);addP(g,S(0.06),blk,[1.5,1.38,-0.08]);
+  // Head stripes
+  addP(g,B(0.06,0.5,0.25),blk,[1.1,1.5,0]);
+  addP(g,B(0.06,0.3,0.3),blk,[1.3,1.35,0.15],[0,0,0.3]);
+  addP(g,B(0.06,0.3,0.3),blk,[1.3,1.35,-0.15],[0,0,0.3]);
+  addP(g,S(0.09),blk,[1.0,1.7,0.2]);addP(g,S(0.09),blk,[1.0,1.7,-0.2]);
+  addP(g,Co(0.09,0.3,4),wht,[0.85,1.95,0.15]);addP(g,Co(0.09,0.3,4),wht,[0.85,1.95,-0.15]);
+  // Mohawk mane
+  for(let i=0;i<10;i++){addP(g,B(0.08,0.25,0.08),mane,[0.8-i*0.08,1.4+i*0.05,0]);}
+  [[-0.5,-0.9,0.28],[0.5,-0.9,0.28],[-0.5,-0.9,-0.28],[0.5,-0.9,-0.28]].forEach(p=>{addP(g,C(0.12,0.1,0.9),wht,[p[0],p[1]+0.1,p[2]]);for(let i=0;i<4;i++)addP(g,T(0.13,0.025,6),blk,[p[0],p[1]+0.5-i*0.2,p[2]],[0,Math.PI/2,0]);addP(g,B(0.18,0.15,0.25),blk,[p[0],p[1]-0.58,p[2]+0.02]);});
+  const tailG=new THREE.Group();
+  addP(tailG,C(0.05,0.04,0.6),wht,[0,0,0],[0,0,Math.PI/2]);
+  addP(tailG,S(0.12),mane,[-0.35,0,0]);
+  tailG.position.set(-0.8,0.1,0);
+  g.add(tailG);
+  animalAnimFn=(t)=>{tailG.rotation.z=Math.sin(t*2.5)*0.3;head.rotation.y=Math.sin(t*0.6)*0.1;};
+};
+
+function buildAnimal(key){
+  clearAnimal();
+  (BUILDERS[key]||BUILDERS.C)();
+  isEntranceAnim=true;
+  entranceT=0;
+  animalGroup.scale.setScalar(0);
+}
+
+// ================================================================
+// PARTICLES
+// ================================================================
+const pc=document.getElementById('particle-canvas');
+const pctx=pc.getContext('2d');
+let particles=[];let habType='cozy';
+function resizeP(){pc.width=window.innerWidth;pc.height=window.innerHeight;}
+resizeP();
+window.addEventListener('resize',resizeP);
+
+function initParticles(type){
+  habType=type;
+  particles=[];
+  const count=type==='arctic'||type==='tundra'?80:type==='ocean'?50:40;
+  for(let i=0;i<count;i++)spawnP(true);
+}
+function spawnP(initial=false){
+  particles.push({x:Math.random()*pc.width,y:initial?Math.random()*pc.height:-20,sx:(Math.random()-0.5)*1.2,sy:Math.random()*1.5+0.3,size:Math.random()*8+3,rot:Math.random()*Math.PI*2,rs:(Math.random()-0.5)*0.05,op:Math.random()*0.6+0.3});
+}
+function drawP(p){
+  pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.rot);pctx.globalAlpha=p.op;
+  if(habType==='arctic'||habType==='tundra'||habType==='mountain'){
+    pctx.strokeStyle='#e3f2fd';pctx.lineWidth=1.5;
+    for(let i=0;i<6;i++){pctx.save();pctx.rotate(i*Math.PI/3);pctx.beginPath();pctx.moveTo(0,0);pctx.lineTo(0,p.size);pctx.stroke();pctx.restore();}
+  } else if(habType==='ocean'){
+    pctx.strokeStyle='rgba(200,240,255,0.8)';pctx.lineWidth=1.5;
+    pctx.beginPath();pctx.arc(0,0,p.size,0,Math.PI*2);pctx.stroke();
+  } else if(habType==='magic'){
+    const c=['#ff80ab','#e040fb','#ffd740','#40c4ff'];
+    pctx.fillStyle=c[Math.floor(Math.random()*c.length)];
+    pctx.beginPath();
+    for(let i=0;i<5;i++){const a=(i/5)*Math.PI*2;const r=i%2===0?p.size:p.size*0.4;if(i===0)pctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);else pctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+    pctx.fill();
+  } else if(habType==='night'){
+    pctx.fillStyle='rgba(255,255,200,0.9)';pctx.beginPath();pctx.arc(0,0,p.size*0.4,0,Math.PI*2);pctx.fill();
+  } else if(habType==='desert'){
+    pctx.fillStyle='rgba(210,160,80,0.6)';pctx.beginPath();pctx.arc(0,0,p.size*0.5,0,Math.PI*2);pctx.fill();
+  } else {
+    pctx.fillStyle=habType==='savanna'?'rgba(220,180,80,0.7)':habType==='autumn'?'rgba(210,100,50,0.7)':'rgba(100,180,80,0.7)';
+    pctx.beginPath();pctx.ellipse(0,0,p.size,p.size*0.5,0,0,Math.PI*2);pctx.fill();
+  }
+  pctx.restore();
+}
+function animateP(){
+  pctx.clearRect(0,0,pc.width,pc.height);
+  const sm=habType==='night'?0.2:habType==='arctic'?0.7:1;
+  particles.forEach((p,i)=>{p.x+=p.sx;p.y+=p.sy*sm;p.rot+=p.rs;if(p.y>pc.height+30){particles.splice(i,1);spawnP();}drawP(p);});
+  requestAnimationFrame(animateP);
+}
+animateP();
+
+// ================================================================
+// UI SETUP
+// ================================================================
+function buildAlphaStrip(){
+  const s=document.getElementById('alpha-strip');
+  LETTERS.forEach(l=>{
+    const b=document.createElement('button');
+    b.className='alpha-btn'+(unlockedSet.has(l)?' unlocked':'');
+    b.id='alpha-'+l;b.textContent=l;
+    b.addEventListener('click',()=>showAnimal(l));
+    s.appendChild(b);
+  });
+}
+function buildStickerGrid(){
+  const g=document.getElementById('sticker-grid');
+  LETTERS.forEach(l=>{
+    const s=document.createElement('div');
+    s.className='sticker-slot'+(unlockedSet.has(l)?' got':'');
+    s.id='sticker-'+l;
+    s.innerHTML=`<div class="st-letter">${l}</div><div class="st-emoji">${ANIMALS[l].emoji}</div><div class="st-label">${ANIMALS[l].name}</div>`;
+    s.addEventListener('click',()=>{if(unlockedSet.has(l)){toggleStickers();showAnimal(l);}});
+    g.appendChild(s);
+  });
+}
+function buildOnbLetters(){
+  const c=document.getElementById('onb-letters');
+  const colors=['#FF006E','#FB5607','#FFBE0B','#8338EC','#3A86FF','#06D6A0','#EF476F','#FF4D6D'];
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((l,i)=>{
+    const d=document.createElement('div');
+    d.className='onb-letter';d.textContent=l;
+    d.style.background=`linear-gradient(135deg,${colors[i%colors.length]},${colors[(i+3)%colors.length]})`;
+    c.appendChild(d);
+  });
+}
+function updateProgress(){
+  const n=unlockedSet.size;
+  document.getElementById('progress-text').textContent=`Met ${n} of 26 friends`;
+  document.getElementById('progress-fill').style.width=(n/26*100)+'%';
+}
+
+// ================================================================
+// SHOW ANIMAL
+// ================================================================
+function showAnimal(key){
+  if(!ANIMALS[key])return;
+  const isNew=!unlockedSet.has(key);
+  currentKey=key;
+  currentIndex=LETTERS.indexOf(key);
+  const d=ANIMALS[key];
+
+  // Background
+  document.querySelector('.bg-layer').style.background=`linear-gradient(135deg,${d.bg[0]},${d.bg[1]} 50%,${d.bg[2]})`;
+
+  // Card
+  document.getElementById('card-emoji').textContent=d.emoji;
+  document.getElementById('card-letter').textContent=`LETTER — ${key}`;
+  document.getElementById('animal-name').textContent=d.name.toUpperCase();
+  document.getElementById('animal-fact').innerHTML=`<span class="fact-prefix">✨ DID YOU KNOW?</span>${d.fact}`;
+  document.getElementById('habitat-badge').textContent=d.habitat;
+  document.getElementById('diet-badge').textContent=d.diet;
+  document.getElementById('animal-card').classList.add('visible');
+
+  // Big letter
+  const bl=document.getElementById('big-letter');
+  bl.textContent=key;
+  bl.classList.remove('pop');
+  void bl.offsetWidth;
+  bl.classList.add('pop');
+
+  // Hide hint
+  document.getElementById('hint').classList.add('hidden');
+
+  // Build 3D
+  buildAnimal(key);
+
+  // Particles
+  initParticles(d.habType);
+
+  // Alpha strip
+  document.querySelectorAll('.alpha-btn').forEach(b=>b.classList.remove('active'));
+  const ab=document.getElementById('alpha-'+key);
+  if(ab){ab.classList.add('active');ab.classList.add('unlocked');}
+
+  // Unlock
+  if(isNew){
+    unlockedSet.add(key);
+    localStorage.setItem('animalABC_v3',JSON.stringify([...unlockedSet]));
+    updateProgress();
+    const ss=document.getElementById('sticker-'+key);
+    if(ss)ss.classList.add('got');
+    spawnConfetti(50);
+    makeSparkles();
+    if(unlockedSet.size===26)setTimeout(showCelebration,1500);
+  }
+
+  // Shake for big animals
+  if(d.shake){
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake');
+    setTimeout(()=>document.body.classList.remove('shake'),600);
+  }
+
+  // SPEECH THEN SOUND
+  speakAndSound(d.name,d.sound);
+}
+
+function navigate(dir){
+  let i=currentIndex+dir;
+  if(i<0)i=25;if(i>25)i=0;
+  showAnimal(LETTERS[i]);
+}
+function randomAnimal(){
+  showAnimal(LETTERS[Math.floor(Math.random()*26)]);
+}
+function repeatSound(){
+  if(currentKey)playSound(ANIMALS[currentKey].sound);
+}
+function repeatName(){
+  if(currentKey)speakAndSound(ANIMALS[currentKey].name,ANIMALS[currentKey].sound);
+}
+
+// ================================================================
+// EFFECTS
+// ================================================================
+function spawnConfetti(n){
+  const c=['#FF6B6B','#FFD700','#4CAF50','#2196F3','#E91E63','#FF9800','#00BCD4','#9C27B0','#FF006E','#8338EC'];
+  for(let i=0;i<n;i++){
+    const el=document.createElement('div');
+    el.className='confetti';
+    const shape=Math.random()>0.5?'50%':'2px';
+    el.style.cssText=`left:${Math.random()*100}vw;top:-20px;background:${c[Math.floor(Math.random()*c.length)]};width:${Math.random()*10+6}px;height:${Math.random()*10+6}px;border-radius:${shape};--dx:${(Math.random()-0.5)*300}px;animation-duration:${Math.random()*2+2.5}s;animation-delay:${Math.random()*0.3}s`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),4500);
+  }
+}
+function makeSparkles(){
+  const colors=['#FFD700','#FF6B6B','#4CAF50','#00BCD4','#E91E63','#8338EC'];
+  for(let i=0;i<20;i++){
+    const s=document.createElement('div');
+    s.className='sparkle';
+    const a=(i/20)*Math.PI*2;
+    const d=100+Math.random()*100;
+    const size=8+Math.random()*10;
+    s.style.cssText=`left:50%;top:50%;width:${size}px;height:${size}px;background:${colors[i%colors.length]};border-radius:50%;--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d}px;box-shadow:0 0 20px ${colors[i%colors.length]};animation-delay:${Math.random()*0.2}s`;
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),1300);
+  }
+}
+
+// ================================================================
+// TOGGLES
+// ================================================================
+function toggleMute(){
+  isMuted=!isMuted;
+  document.getElementById('mute-btn').textContent=isMuted?'🔇 Muted':'🔊 Sound';
+  if(isMuted&&window.speechSynthesis)window.speechSynthesis.cancel();
+}
+function toggleNight(){
+  isNight=!isNight;
+  document.body.classList.toggle('night',isNight);
+  document.getElementById('night-btn').textContent=isNight?'☀️ Day':'🌙 Night';
+}
+function toggleStickers(){
+  document.getElementById('sticker-modal').classList.toggle('open');
+}
+function showCelebration(){
+  document.getElementById('celebration').classList.add('show');
+  for(let i=0;i<5;i++)setTimeout(()=>spawnConfetti(60),i*600);
+}
+function closeCelebration(){
+  document.getElementById('celebration').classList.remove('show');
+}
+
+// ================================================================
+// ONBOARDING
+// ================================================================
+function startAdventure(){
+  getAudio(); // Unlock audio context
+  document.getElementById('onboarding').classList.add('hidden');
+  setTimeout(()=>document.getElementById('onboarding').style.display='none',1000);
+  if(unlockedSet.size>0){
+    const last=[...unlockedSet].pop();
+    setTimeout(()=>showAnimal(last),800);
+  } else {
+    initParticles('cozy');
+  }
+}
+
+// ================================================================
+// KEYBOARD
+// ================================================================
+window.addEventListener('keydown',e=>{
+  if(!document.getElementById('onboarding').classList.contains('hidden')&&document.getElementById('onboarding').style.display!=='none')return;
+  const key=e.key.toUpperCase();
+  if(LETTERS.includes(key)){
+    e.preventDefault();
+    showAnimal(key);
+  }
+});
+
+// ================================================================
+// INIT
+// ================================================================
+buildAlphaStrip();
+buildStickerGrid();
+buildOnbLetters();
+updateProgress();
+initThree();
+
+// Ensure voices loaded
+if(window.speechSynthesis){
+  window.speechSynthesis.onvoiceschanged=()=>{};
+  window.speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>
